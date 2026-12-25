@@ -16,8 +16,8 @@
 
 按“先做出三端空壳并实际产出构建物”的要求，仓库已加入最小实现，所有编译/打包只在 GitHub Actions 运行（本机不构建）：
 
-- 仓库：[jaycabin/roveplot](https://github.com/jaycabin/roveplot)（私有；首次空壳完成后可再决定是否公开）
-- 工作流：[build-shells.yml](.github/workflows/build-shells.yml) → [Actions](https://github.com/jaycabin/roveplot/actions/workflows/build-shells.yml)
+- 仓库：[jaycabin/roveplot](https://github.com/jaycabin/roveplot)（公开；2026-12-25 经确认公开以使用公共仓库的免费 Actions 额度）
+- 工作流：[build-shells.yml](.github/workflows/build-shells.yml) → [Actions](https://github.com/jaycabin/roveplot/actions/workflows/build-shells.yml) · [![Build shells](https://github.com/jaycabin/roveplot/actions/workflows/build-shells.yml/badge.svg)](https://github.com/jaycabin/roveplot/actions/workflows/build-shells.yml)
 - 源码与边界：[shell/README.md](shell/README.md) · 构建记录：[docs/07-三端空壳与Actions构建记录.md](docs/07-三端空壳与Actions构建记录.md)
 - 产物（发布在 [Releases](https://github.com/jaycabin/roveplot/releases)）：`roveplot-car_0.1.0-shell_arm64.AppImage`、`roveplot-pilot_0.1.0-shell_debug.apk`、`roveplot-cloud_0.1.0-shell_docker.tar.gz`
 

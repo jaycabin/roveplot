@@ -6,6 +6,14 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    paths-ignore:
+      - "docs/**"
+      - "shell/README.md"
+      - "README.md"
+      - "THIRD_PARTY_NOTICES.md"
+      - "shots/**"
+      - "prototype/**"
+      - "research/**"
   workflow_dispatch:
 
 permissions:
@@ -293,6 +301,9 @@ jobs:
           cleanup
           trap - EXIT
           docker save "roveplot-cloud:${SHELL_VERSION}" | gzip -9 > "dist/cloud/roveplot-cloud_${SHELL_VERSION}_docker.tar.gz"
+          # 验证保存出的 tar.gz 可以被 Docker 重新载入（不只是 docker save 成功）。
+          docker load -i "dist/cloud/roveplot-cloud_${SHELL_VERSION}_docker.tar.gz" | tee dist/cloud/docker-load.txt
+          docker image inspect "roveplot-cloud:${SHELL_VERSION}" --format '{{.Id}}' > /dev/null
           sha256sum "dist/cloud/roveplot-cloud_${SHELL_VERSION}_docker.tar.gz" > dist/cloud/SHA256SUMS-docker.txt
           ls -lh dist/cloud
 

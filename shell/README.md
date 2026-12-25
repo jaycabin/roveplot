@@ -17,7 +17,7 @@
 
 | 端 | 产物 | 架构 / 签名 | 构建要点 |
 |---|---|---|---|
-| 车端 | `roveplot-car_0.1.0-shell_arm64.AppImage` | Ubuntu arm64；Go 静态二进制 + 官方 AppImage type-2 runtime | Actions 上 `GOARCH=arm64` 交叉编译 `roverd`；`appimagetool` 指定 `runtime-aarch64`；host 构建 x86_64 AppImage 做冒烟，arm64 用 `qemu-aarch64-static` 跑 Go 二进制并用 `file` 校验产物架构 |
+| 车端 | `roveplot-car_0.1.0-shell_arm64.AppImage` | Ubuntu arm64；Go 静态二进制 + 官方 AppImage type-2 runtime | Actions 上 `GOARCH=arm64` 交叉编译 `roverd`；`appimagetool` 指定 `runtime-aarch64`；host 构建 x86_64 AppImage 做冒烟，arm64 在 runner 上优先用 `qemu-aarch64` / `qemu-aarch64-static` 跑 Go 二进制（不可用时跳过执行并只做 `file`/ELF 校验） |
 | Android | `roveplot-pilot_0.1.0-shell_debug.apk` | debug 签名（Android debug keystore）；minSdk 26 / targetSdk 35 | Kotlin 2.1.0 + Jetpack Compose（AGP 8.7.3 / Gradle 8.9）；`assembleDebug`；`apksigner verify` + `aapt2 dump badging` |
 | 云端 | `roveplot-cloud_0.1.0-shell_docker.tar.gz` | Docker；linux/amd64；scratch + 静态 Go；非 root `65532` | Actions 上 `docker build`；`docker run --read-only` 启动后 curl 健康检查与业务 501，再 `docker save | gzip` |
 
@@ -100,7 +100,7 @@ cloud/
 
 1. 推 `main` 或手动触发 `Build shells`；三个 job 分别在 Actions 上运行。
 2. 通过后，在 Actions 日志/验证 artifact 中核对：
-   - 车端：`go test ./...`、`file` 显示 arm64 AppImage、`qemu-aarch64-static roverd-linux-arm64 version/check`、host x86_64 AppImage extract/run 后 `/healthz` `/api/v1/status`、控制面 501。
+   - 车端：`go test ./...`、`file` 显示 arm64 AppImage、`qemu-aarch64` 或 `qemu-aarch64-static` 跑 `roverd-linux-arm64 version/check`（本次构建已执行）、host x86_64 AppImage extract/run 后 `/healthz` `/api/v1/status`、控制面 501。
    - Android：`gradle :app:assembleDebug`、`apksigner verify --print-certs`、`aapt2 dump badging` 中包名/版本/targetSdk。
    - 云端：`go test ./...`、`docker build`、只读容器启动、`/healthz` `/api/v1/shell`、业务 501、`docker image inspect`、容器内 `version`。
 3. 推 `v0.1.0-shell` 标签后，`release` job 将产物发布到 GitHub Release；下载后用 SHA256 核对。
@@ -109,7 +109,7 @@ cloud/
 ## 6. 明确未验证 / 未实现
 
 - 没有在本机编译；**只有 GitHub Actions 的构建结果**能证明可构建性。本地只做源码/配置静态检查与下载产物后的文件级校验。
-- 没有在真实 Ubuntu arm64 / Jetson 上执行 arm64 AppImage；Actions 只验证了 ELF/AppImage 架构、arm64 Go 二进制的 qemu 运行、以及同一打包脚本的 x86_64 host AppImage 运行。AppImage 在真机上的 FUSE/无 FUSE 启动、权限、systemd 均未验证。
+- 没有在真实 Ubuntu arm64 / Jetson 上执行 arm64 AppImage；Actions 验证了 ELF/AppImage 架构、arm64 Go 二进制在 qemu 下的运行、以及同一打包脚本的 x86_64 host AppImage 运行。AppImage 在真机上的 FUSE/无 FUSE 启动、权限、systemd 均未验证。
 - 没有在 Android 真机/模拟器上安装运行 APK；只验证了 debug 构建与签名/清单。没有 UI 自动化、TalkBack、不同 Android 版本/厂商后台测试。
 - 没有真实云端服务、数据持久化、视频、机器人连接或网络测试；容器 smoke 仅覆盖 HTTP 壳。
 - 所有端都没有实车安全验证、性能/容量/延迟实测；空壳中的 `HOLD`/`not_implemented`/“未连接”是**真实状态描述**，不是对生产能力的声明。
