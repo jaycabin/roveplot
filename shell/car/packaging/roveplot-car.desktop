@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=巡野车端空壳
+Name[en]=RovePlot Car Shell
+Comment=Headless car shell: read-only status API only; no hardware or control.
+Exec=roverd
+Icon=roveplot
+Terminal=true
+Categories=Utility;

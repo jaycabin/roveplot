@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>巡野 ROVEPLOT · 云端空壳</title>
+  <style>
+    :root {
+      --ground: #0a100d; --panel: #111814; --panel-2: #17211c; --line: rgba(236, 234, 224, .12);
+      --ink: #eceae0; --ink-2: #aab6ad; --ink-3: #7d8b82; --orange: #ff6b3d; --mint: #98e3be; --amber: #e7b45c; --sky: #8ab9d9;
+      --mono: ui-monospace, "SFMono-Regular", "IBM Plex Mono", Menlo, Consolas, monospace;
+      --sans: "Instrument Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.65 var(--sans); }
+    .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 22px 0 44px; }
+    header { display: flex; align-items: center; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    .mark { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; color: var(--orange); flex: none; }
+    .brand { font-size: 18px; font-weight: 650; letter-spacing: -.02em; }
+    .brand small { color: var(--ink-3); font-size: 10px; letter-spacing: .14em; margin-left: 7px; font-weight: 500; }
+    .badge { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); border-radius: 99px; padding: 6px 11px; font-size: 12px; }
+    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
+    .hero { display: grid; grid-template-columns: 1.08fr .92fr; gap: 38px; align-items: start; padding: 42px 0 32px; }
+    .kicker { margin: 0 0 15px; color: var(--orange); font-size: 12px; font-weight: 600; letter-spacing: .08em; }
+    h1 { margin: 0; font-size: clamp(36px, 5.4vw, 60px); line-height: 1.07; letter-spacing: -.045em; font-weight: 640; text-wrap: balance; }
+    .lead { margin: 20px 0 0; color: var(--ink-2); max-width: 44ch; font-size: 15px; line-height: 1.8; }
+    .notice { margin-top: 24px; display: flex; gap: 11px; padding: 13px 14px; border: 1px solid rgba(231, 180, 92, .35); border-radius: 12px; background: rgba(231, 180, 92, .06); color: var(--ink-2); font-size: 12px; line-height: 1.7; max-width: 56ch; }
+    .notice b { color: var(--amber); font-weight: 600; }
+    .mono { font-family: var(--mono); }
+    .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 17px; border-bottom: 1px solid var(--line); }
+    .panel-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+    .panel-head span { color: var(--ink-3); font-size: 11px; }
+    .rows { display: grid; }
+    .row { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; padding: 10px 17px; border-bottom: 1px solid rgba(236, 234, 224, .07); font-size: 12px; }
+    .row:last-child { border-bottom: 0; }
+    .row span { color: var(--ink-3); }
+    .row b { font-weight: 550; color: var(--ink); font-family: var(--mono); font-size: 11px; text-align: right; overflow-wrap: anywhere; }
+    .row b.warn { color: var(--amber); }
+    .row b.ok { color: var(--mint); }
+    .panel-foot { display: flex; align-items: center; gap: 10px; padding: 12px 17px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 11px; flex-wrap: wrap; }
+    button { font: inherit; font-size: 12px; font-weight: 600; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; cursor: pointer; transition: background-color .2s ease, border-color .2s ease, color .2s ease; }
+    button:hover { background: var(--panel-2); border-color: rgba(236, 234, 224, .32); }
+    button:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+    button:active { transform: translateY(1px); }
+    .hint { margin-left: auto; }
+    .modules { margin-top: 8px; }
+    .modules-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 14px; }
+    .modules-head h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+    .modules-head span { color: var(--ink-3); font-size: 11px; }
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: rgba(17, 24, 20, .55); min-width: 0; }
+    .card b { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    .card small { display: block; color: var(--ink-3); font-size: 11px; line-height: 1.6; }
+    .tag { display: inline-block; margin-top: 10px; color: var(--amber); font-size: 10px; border: 1px solid rgba(231, 180, 92, .28); border-radius: 99px; padding: 2px 7px; font-family: var(--mono); }
+    footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; color: var(--ink-3); font-size: 11px; }
+    code { font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; gap: 28px; padding-top: 32px; }
+      .cards { grid-template-columns: repeat(2, 1fr); }
+      .badge { margin-left: 0; }
+    }
+    @media (max-width: 520px) {
+      .cards { grid-template-columns: 1fr; }
+      .row { flex-direction: column; gap: 3px; }
+      .row b { text-align: left; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 28 28" width="28" height="28"><path d="M14 3.3 21.4 22l-7.4-4.4L6.6 22z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><circle cx="14" cy="14.2" r="1.6" fill="currentColor"/></svg>
+      </span>
+      <span class="brand">巡野 <small>ROVEPLOT</small></span>
+      <span class="badge">云端空壳 · 未接入真实服务</span>
+    </header>
+
+    <section class="hero">
+      <div>
+        <p class="kicker">Docker 容器 · 云端空壳</p>
+        <h1>服务壳已上线，<br>机队还没接进来。</h1>
+        <p class="lead">这个页面由容器里的 <code>cloudd</code> 提供。它证明镜像可以构建、启动并响应健康检查；它还不是云端后端。</p>
+        <div class="notice">
+          <span aria-hidden="true">△</span>
+          <span><b>没有假装在线。</b> LiveKit、实时网关、数据库、对象存储、Keycloak 与设备证书都未接入；任何业务 API 都返回 501。真实设计见仓库里的 <code>docs/03</code> 与 <code>docs/04</code>。</span>
+        </div>
+      </div>
+
+      <section class="panel" aria-labelledby="status-title" aria-live="polite">
+        <div class="panel-head">
+          <h2 id="status-title">当前进程状态</h2>
+          <span>只读 API</span>
+        </div>
+        <div class="rows" id="rows">
+          <div class="row"><span>加载中</span><b>…</b></div>
+        </div>
+        <div class="panel-foot">
+          <button id="refresh" type="button">刷新状态</button>
+          <span class="hint" id="updated">等待 /api/v1/shell</span>
+        </div>
+      </section>
+    </section>
+
+    <section class="modules" aria-labelledby="modules-title">
+      <div class="modules-head">
+        <h2 id="modules-title">目标组件，当前都是占位</h2>
+        <span>不是部署清单，只是路线图</span>
+      </div>
+      <div class="cards">
+        <div class="card"><b>实时网关</b><small>WSS 遥测 / 点云 / 轨迹 / 租约</small><span class="tag">not_implemented</span></div>
+        <div class="card"><b>媒体 SFU</b><small>LiveKit 视频与控制 DataChannel</small><span class="tag">not_implemented</span></div>
+        <div class="card"><b>数据与轨迹</b><small>PostgreSQL + TimescaleDB，Valkey</small><span class="tag">not_implemented</span></div>
+        <div class="card"><b>对象与身份</b><small>SeaweedFS，Keycloak，step-ca</small><span class="tag">not_implemented</span></div>
+      </div>
+    </section>
+
+    <footer>
+      <span>ROVEPLOT cloud shell · <span class="mono" id="version">version …</span></span>
+      <span>边界：无账号 · 无租约 · 无媒体 · 无数据库 · 无机器人连接</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var rowsEl = document.getElementById('rows');
+      var updatedEl = document.getElementById('updated');
+      var versionEl = document.getElementById('version');
+      function esc(v) {
+        return String(v == null ? '—' : v).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function row(label, value, tone) {
+        return '<div class="row"><span>' + label + '</span><b' + (tone ? ' class="' + tone + '"' : '') + '>' + value + '</b></div>';
+      }
+      function load() {
+        updatedEl.textContent = '读取中…';
+        fetch('/api/v1/shell', { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(function (s) {
+            versionEl.textContent = 'version ' + s.version + ' · commit ' + s.commit;
+            rowsEl.innerHTML = [
+              row('服务 / 模式', esc(s.service) + ' · shell', 'ok'),
+              row('版本 / 架构', esc(s.version) + ' · ' + esc(s.build.goos) + '/' + esc(s.build.goarch)),
+              row('API', esc(s.services.api), 'ok'),
+              row('实时网关 / SFU', esc(s.services.realtime_gateway) + ' / ' + esc(s.services.livekit_media), 'warn'),
+              row('数据库 / 缓存', esc(s.services.postgres_timescale) + ' / ' + esc(s.services.valkey), 'warn'),
+              row('对象存储 / 身份', esc(s.services.object_storage) + ' / ' + esc(s.services.keycloak_oidc), 'warn'),
+              row('设备 PKI', esc(s.services.step_ca_mtls), 'warn'),
+              row('实际能力', 'auth=false · lease=false · livekit=false · robot=false', 'warn')
+            ].join('');
+            updatedEl.textContent = '已读取 · ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+          })
+          .catch(function (err) {
+            rowsEl.innerHTML = row('读取失败', esc(err.message), 'warn');
+            updatedEl.textContent = '无法读取 /api/v1/shell';
+          });
+      }
+      document.getElementById('refresh').addEventListener('click', load);
+      load();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+#!/bin/sh
+SYS=/data/dsh/home/.cache/chrome-sysroot
+export LD_LIBRARY_PATH="$SYS/usr/lib/x86_64-linux-gnu:$SYS/lib/x86_64-linux-gnu:$SYS/usr/lib:$SYS/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export FONTCONFIG_FILE=/data/dsh/home/.cache/arg-fonts/fonts.conf
+exec /data/dsh/home/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell "$@"

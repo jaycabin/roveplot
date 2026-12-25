@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>巡野 ROVEPLOT · 车端空壳</title>
+  <style>
+    :root {
+      --ground: #0a100d; --panel: #111814; --panel-2: #17211c; --line: rgba(236, 234, 224, .12);
+      --ink: #eceae0; --ink-2: #aab6ad; --ink-3: #7d8b82; --orange: #ff6b3d; --mint: #98e3be; --amber: #e7b45c; --red: #ff625b;
+      --mono: ui-monospace, "SFMono-Regular", "IBM Plex Mono", Menlo, Consolas, monospace;
+      --sans: "Instrument Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.65 var(--sans); }
+    .wrap { width: min(1080px, calc(100% - 40px)); margin: 0 auto; padding: 22px 0 44px; }
+    header { display: flex; align-items: center; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    .mark { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; color: var(--orange); flex: none; }
+    .brand { font-size: 18px; font-weight: 650; letter-spacing: -.02em; }
+    .brand small { color: var(--ink-3); font-size: 10px; letter-spacing: .14em; margin-left: 7px; font-weight: 500; }
+    .badge { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); border-radius: 99px; padding: 6px 11px; font-size: 12px; }
+    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
+    main { display: grid; grid-template-columns: 1.08fr .92fr; gap: 36px; align-items: start; padding-top: 44px; }
+    .kicker { margin: 0 0 16px; color: var(--orange); font-size: 12px; font-weight: 600; letter-spacing: .08em; }
+    h1 { margin: 0; font-size: clamp(36px, 5.6vw, 62px); line-height: 1.07; letter-spacing: -.045em; font-weight: 640; text-wrap: balance; }
+    .lead { margin: 20px 0 0; color: var(--ink-2); max-width: 42ch; font-size: 15px; line-height: 1.8; }
+    .notice { margin-top: 25px; display: flex; gap: 11px; padding: 13px 14px; border: 1px solid rgba(231, 180, 92, .35); border-radius: 12px; background: rgba(231, 180, 92, .06); color: var(--ink-2); font-size: 12px; line-height: 1.7; max-width: 54ch; }
+    .notice b { color: var(--amber); font-weight: 600; }
+    .mono { font-family: var(--mono); }
+    .status { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; }
+    .status-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 17px; border-bottom: 1px solid var(--line); }
+    .status-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+    .status-head span { color: var(--ink-3); font-size: 11px; }
+    .row { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; padding: 11px 17px; border-bottom: 1px solid rgba(236, 234, 224, .07); font-size: 12px; }
+    .row:last-child { border-bottom: 0; }
+    .row span:first-child { color: var(--ink-3); }
+    .row b { font-weight: 550; color: var(--ink); font-family: var(--mono); font-size: 11px; text-align: right; overflow-wrap: anywhere; }
+    .row b.warn { color: var(--amber); }
+    .row b.ok { color: var(--mint); }
+    .status-foot { display: flex; align-items: center; gap: 10px; padding: 12px 17px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 11px; flex-wrap: wrap; }
+    button { font: inherit; font-size: 12px; font-weight: 600; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; cursor: pointer; transition: background-color .2s ease, border-color .2s ease, color .2s ease; }
+    button:hover { background: var(--panel-2); border-color: rgba(236, 234, 224, .32); }
+    button:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+    button:active { transform: translateY(1px); }
+    .hint { margin-left: auto; }
+    footer { margin-top: 44px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; color: var(--ink-3); font-size: 11px; }
+    code { font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+    @media (max-width: 820px) {
+      main { grid-template-columns: 1fr; gap: 30px; padding-top: 32px; }
+      .badge { margin-left: 0; }
+      h1 { font-size: clamp(36px, 10vw, 52px); }
+      footer { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 28 28" width="28" height="28"><path d="M14 3.3 21.4 22l-7.4-4.4L6.6 22z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><circle cx="14" cy="14.2" r="1.6" fill="currentColor"/></svg>
+      </span>
+      <span class="brand">巡野 <small>ROVEPLOT</small></span>
+      <span class="badge">车端空壳 · 无硬件连接</span>
+    </header>
+
+    <main>
+      <section aria-labelledby="title">
+        <p class="kicker">车端 AppImage · arm64 空壳</p>
+        <h1 id="title">服务壳已启动，<br>车还没有动。</h1>
+        <p class="lead">这个页面来自一个真实运行的 <code>roverd</code> 进程。它只报告自己的版本、架构和“尚未接入”的模块；没有传感器、地图、运动控制或云端链路。</p>
+        <div class="notice">
+          <span aria-hidden="true">△</span>
+          <span><b>空壳不是安全实现。</b> 页面里的 HOLD 与未接入项只描述当前没有控制能力；不要据此把软件装到有动力的车辆上，也不要把这里当成实车验证结果。</span>
+        </div>
+      </section>
+
+      <section class="status" aria-labelledby="status-title" aria-live="polite">
+        <div class="status-head">
+          <h2 id="status-title">当前进程状态</h2>
+          <span>只读 API</span>
+        </div>
+        <div id="rows">
+          <div class="row"><span>加载中</span><b>…</b></div>
+        </div>
+        <div class="status-foot">
+          <button id="refresh" type="button">刷新状态</button>
+          <span class="hint" id="updated">等待 /api/v1/status</span>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>ROVEPLOT car shell · <span class="mono" id="version">version …</span></span>
+      <span>边界：无真实控制面 · 无导航/避障 · 无传感器 · 无云端链路</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var rowsEl = document.getElementById('rows');
+      var updatedEl = document.getElementById('updated');
+      var versionEl = document.getElementById('version');
+
+      function row(label, value, tone) {
+        return '<div class="row"><span>' + label + '</span><b' + (tone ? ' class="' + tone + '"' : '') + '>' + value + '</b></div>';
+      }
+      function esc(v) {
+        return String(v == null ? '—' : v).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function load() {
+        updatedEl.textContent = '读取中…';
+        fetch('/api/v1/status', { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(function (s) {
+            versionEl.textContent = 'version ' + s.version + ' · commit ' + s.commit;
+            rowsEl.innerHTML = [
+              row('服务 / 模式', esc(s.service) + ' · shell', 'ok'),
+              row('版本', esc(s.version) + ' · ' + esc(s.build.goos) + '/' + esc(s.build.goarch)),
+              row('安全状态', esc(s.safety.mode) + ' · remote=' + String(s.safety.remote_control) + ' · arm=' + String(s.safety.arm), 'warn'),
+              row('传感器', 'LiDAR ' + esc(s.hardware.lidar) + ' · IMU ' + esc(s.hardware.imu), 'warn'),
+              row('安全 MCU / 动力', esc(s.hardware.safety_mcu) + ' · ' + esc(s.hardware.motor_power), 'warn'),
+              row('导航', esc(s.navigation.mode) + ' · map ' + esc(s.navigation.map), 'warn'),
+              row('云端', 'connected=' + String(s.cloud.connected) + ' · ' + esc(s.cloud.mode), 'warn'),
+              row('控制面', 'not_implemented（所有 /api/v1/control/* 返回 501）', 'warn')
+            ].join('');
+            updatedEl.textContent = '已读取 · ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+          })
+          .catch(function (err) {
+            rowsEl.innerHTML = row('读取失败', esc(err.message), 'warn');
+            updatedEl.textContent = '无法读取 /api/v1/status';
+          });
+      }
+      document.getElementById('refresh').addEventListener('click', load);
+      load();
+    })();
+  </script>
+</body>
+</html>

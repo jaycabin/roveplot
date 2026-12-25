@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>巡野 ROVEPLOT · 现场终端（原型 · 模拟数据）</title>
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!--
+    巡野 ROVEPLOT · 移动端高保真交互原型
+    全部场地、点云、遥测、链路与行程数据均为模拟；不是实机扫描或生产客户端。
+    使用 Lucian UX/UI Prompt 元素（MIT）并已按本项目令牌与场景适配，详见 NOTES.md。
+  -->
+  <div id="app" class="rp-app" data-tab="map">
+    <!-- ================= 顶部状态条 ================= -->
+    <header class="topbar">
+      <div class="topbar-id">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 22 22" width="22" height="22">
+            <path d="M11 2.4 19 18.8H3L11 2.4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <circle cx="11" cy="13.2" r="2.1" fill="currentColor"/>
+            <path d="M11 8.8v1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div class="robot-id">
+          <div class="robot-line">
+            <span class="robot-name">巡野 01</span>
+            <span class="robot-online"><i aria-hidden="true"></i>在线</span>
+          </div>
+          <div class="robot-sub">X1 · 北仓 A 区</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="link-chip" id="linkChip" type="button" aria-label="打开链路与主题面板">
+          <i class="dot-online" aria-hidden="true"></i>
+          <span>中继</span>
+          <b class="rp-mono"><span class="js-rtt">86</span> ms</b>
+          <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <div class="battery" role="img" aria-label="机器人电量 78%">
+          <svg viewBox="0 0 26 14" width="24" height="13" aria-hidden="true">
+            <rect x="1" y="1.5" width="20" height="11" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".65"/>
+            <rect x="22.4" y="4.8" width="2.6" height="4.4" rx="1" fill="currentColor" opacity=".65"/>
+            <rect x="3.4" y="3.9" width="14.6" height="6.2" rx="1.2" fill="currentColor"/>
+          </svg>
+          <span class="rp-mono">78%</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 全站原型标识：每页可见 -->
+    <div class="proto-strip" role="note" aria-label="本页面为设计方案原型，全部数据为模拟">
+      <span class="proto-mark"><i aria-hidden="true"></i>原型 · 模拟数据</span>
+      <span class="proto-meta">A 区 · 演示加速 <b class="rp-mono">1.6×</b></span>
+    </div>
+
+    <main class="panels">
+      <!-- ================= 现场 ================= -->
+      <section class="tab-panel panel-field" id="panel-field" data-panel="field" role="tabpanel" aria-labelledby="navField" aria-hidden="true" inert>
+        <div class="field-scroll" id="fieldScroll">
+          <button class="mission-strip" id="fieldMissionStrip" type="button" data-kind="running" hidden>
+            <span class="mission-strip-icon" aria-hidden="true">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+            <span class="mission-strip-text">
+              <b id="fieldMissionTitle">循迹中</b>
+              <span id="fieldMissionMeta">去地图查看路线</span>
+            </span>
+            <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+
+          <div class="front-view" id="frontView">
+            <canvas id="frontCanvas" aria-label="模拟前视画面：由点云生成的前向示意，不是摄像头画面"></canvas>
+            <div class="fv-vignette" aria-hidden="true"></div>
+            <div class="fv-overlay">
+              <div class="fv-top">
+                <div class="fv-tag">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5.6A1.6 1.6 0 0 1 5.6 4H8M16 4h2.4A1.6 1.6 0 0 1 20 5.6V8M20 16v2.4a1.6 1.6 0 0 1-1.6 1.6H16M8 20H5.6A1.6 1.6 0 0 1 4 18.4V16"/><circle cx="12" cy="12" r="2.1"/></svg>
+                  <span>模拟前视 · 由点云生成</span>
+                  <em>非摄像头</em>
+                </div>
+                <div class="fv-relay">
+                  <i aria-hidden="true"></i>
+                  <span>云端中继</span>
+                  <b class="rp-mono">RTT <span class="js-rtt">86</span> ms</b>
+                </div>
+              </div>
+              <div class="fv-bottom">
+                <span>北仓 A 区 · 东侧通道</span>
+                <span>视场 ±55° · 示意</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-meta" aria-label="机器人状态">
+            <div><span class="k">定位偏差</span><span class="v rp-mono">0.06 m</span></div>
+            <div><span class="k">电量</span><span class="v rp-mono">78%</span></div>
+            <div><span class="k">巡航</span><span class="v rp-mono">0.60 m/s</span></div>
+          </div>
+
+          <section class="control-section" aria-labelledby="controlHeading">
+            <div class="section-head">
+              <div>
+                <div class="rp-kicker">遥控</div>
+                <h2 class="section-title" id="controlHeading">手动控制</h2>
+              </div>
+              <span class="state-chip" id="controlState" data-state="idle"><i aria-hidden="true"></i>未接管</span>
+            </div>
+
+            <div class="takeover" id="takeoverWrap">
+              <button class="takeover-btn" id="takeoverBtn" type="button" aria-label="按住 0.6 秒接管控制">
+                <span class="takeover-fill" aria-hidden="true"></span>
+                <span class="takeover-label">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="16" r="5"/><path d="M12 11V6"/><circle cx="12" cy="4.6" r="1.8"/></svg>
+                  <span class="takeover-copy"><b id="takeoverLabel">按住接管控制</b><small>0.6 秒 · 松开取消</small></span>
+                </span>
+                <span class="takeover-label takeover-label-fill" aria-hidden="true">
+                  <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="16" r="5"/><path d="M12 11V6"/><circle cx="12" cy="4.6" r="1.8"/></svg>
+                  <span class="takeover-copy"><b>按住接管控制</b><small>0.6 秒 · 松开取消</small></span>
+                </span>
+              </button>
+              <div class="takeover-done" id="takeoverDone" hidden>
+                <div class="granted">
+                  <span class="granted-dot" aria-hidden="true"></span>
+                  <div>
+                    <b>已接管控制</b>
+                    <small>松开即停 · 控制权剩余 <span class="rp-mono" id="leaseRemaining">30</span> s</small>
+                  </div>
+                </div>
+                <button class="btn-release" id="releaseCtrlBtn" type="button">释放控制</button>
+              </div>
+            </div>
+            <p class="control-hint" id="controlHint">未接管时摇杆与点动不可用。按住上方按钮 0.6 秒接管。</p>
+
+            <div class="readouts" aria-label="遥控实时读数">
+              <div class="readout"><span class="k">目标速度</span><span class="v rp-mono" id="readoutTarget">0.00 m/s</span></div>
+              <div class="readout"><span class="k">转向</span><span class="v rp-mono" id="readoutSteer">0°</span></div>
+              <div class="readout"><span class="k">限速</span><span class="v rp-mono" id="readoutLimit">0.50 m/s</span></div>
+              <div class="readout"><span class="k">控制状态</span><span class="v" id="readoutState">未接管</span></div>
+            </div>
+
+            <div class="drive-deck">
+              <div class="joystick-wrap">
+                <div class="joystick" id="joyPad" tabindex="0" role="group" aria-label="摇杆：左右转向，前后行驶；方向键也可操作" aria-disabled="true">
+                  <span class="joy-ring" aria-hidden="true"></span>
+                  <span class="joy-axis joy-axis-x" aria-hidden="true"></span>
+                  <span class="joy-axis joy-axis-y" aria-hidden="true"></span>
+                  <span class="joy-mark joy-n" aria-hidden="true">前</span>
+                  <span class="joy-mark joy-s" aria-hidden="true">后</span>
+                  <span class="joy-mark joy-w" aria-hidden="true">左</span>
+                  <span class="joy-mark joy-e" aria-hidden="true">右</span>
+                  <span class="joy-thumb" id="joyThumb" aria-hidden="true"><i></i></span>
+                </div>
+                <span class="drive-caption">摇杆 · 拖动</span>
+              </div>
+              <div class="jog">
+                <button class="jog-btn" id="jogFwd" type="button" aria-label="按住前进，松开即停" aria-disabled="true">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+                  <span>前进</span>
+                  <small>按住</small>
+                </button>
+                <button class="jog-btn" id="jogBack" type="button" aria-label="按住后退，松开即停" aria-disabled="true">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+                  <span>后退</span>
+                  <small>按住</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="speed-set">
+              <div class="speed-set-head">
+                <span class="k">速度上限</span>
+                <span class="k">云端上限 <span class="rp-mono">0.50</span> m/s</span>
+              </div>
+              <div class="seg seg-speed" role="group" aria-label="遥控速度上限">
+                <button type="button" class="speed-opt" data-speed="0.2" aria-pressed="false">0.2</button>
+                <button type="button" class="speed-opt" data-speed="0.3" aria-pressed="false">0.3</button>
+                <button type="button" class="speed-opt" data-speed="0.4" aria-pressed="false">0.4</button>
+                <button type="button" class="speed-opt" data-speed="0.5" aria-pressed="true">0.5</button>
+              </div>
+            </div>
+            <p class="safety-note">松开即停；接管 30 s 无操作自动释放；切离现场或页面隐藏自动释放。<span class="muted">（原型设定）</span></p>
+          </section>
+        </div>
+
+        <div class="estop-dock" id="estopDock">
+          <div class="estop-normal" id="estopNormal">
+            <button class="estop-btn" id="estopBtn" type="button">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 3h8.8L21 7.6v8.8L16.4 21H7.6L3 16.4V7.6L7.6 3Z"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" stroke="none"/></svg>
+              <span>紧急停止</span>
+              <small>立即停车</small>
+            </button>
+          </div>
+          <div class="estop-active" id="estopActive" hidden>
+            <div class="estop-state">
+              <span class="estop-pulse" aria-hidden="true">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M7.6 3h8.8L21 7.6v8.8L16.4 21H7.6L3 16.4V7.6L7.6 3Z"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" stroke="none"/></svg>
+              </span>
+              <div>
+                <b>已紧急停止</b>
+                <small id="estopNote">车端与云端指令已停止；解除后不会自动继续。</small>
+              </div>
+            </div>
+            <button class="btn-release-estop" id="estopReleaseBtn" type="button">解除急停</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 地图 ================= -->
+      <section class="tab-panel panel-map is-active" id="panel-map" data-panel="map" role="tabpanel" aria-labelledby="navMap" aria-hidden="false">
+        <div class="map-stage" id="mapStage" data-detent="collapsed">
+          <div class="map-canvas-wrap" id="mapWrap">
+            <canvas id="mapCanvas" aria-label="北仓 A 区三维点云地图。浏览模式可旋转缩放；选点模式锁定旋转并点击地面添加航点。"></canvas>
+            <div class="map-vignette" aria-hidden="true"></div>
+            <div class="map-labels" id="mapLabels" aria-hidden="true"></div>
+            <div class="map-dim" aria-hidden="true"></div>
+          </div>
+
+          <div class="map-select-frame" id="selectFrame" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+          <div class="map-top">
+            <div class="map-left">
+              <div class="map-info">
+                <div class="map-site-line">
+                  <span class="map-site">北仓 A 区</span>
+                  <span class="map-site-sub">一层东侧</span>
+                </div>
+                <div class="map-site-meta">模拟点云 <span class="rp-mono" id="mapPointCount">26,690</span> 点 · 12 s 前更新</div>
+              </div>
+              <div class="map-orient">
+                <div class="map-compass" id="mapCompass" aria-hidden="true">
+                  <svg viewBox="0 0 44 44" width="40" height="40">
+                    <circle cx="22" cy="24" r="14.5" fill="none" stroke="currentColor" stroke-opacity=".32" stroke-width="1"/>
+                    <path d="M22 9.5v4M22 34.5v4M7.5 24h4M32.5 24h4" stroke="currentColor" stroke-opacity=".34" stroke-width="1"/>
+                    <path d="M22 13.5 26.2 24h-8.4L22 13.5Z" fill="currentColor"/>
+                    <path d="M22 34.5 17.8 24h8.4L22 34.5Z" fill="currentColor" fill-opacity=".28"/>
+                    <text x="22" y="8.6" text-anchor="middle" font-size="7.2" font-weight="700" fill="currentColor" font-family="var(--rp-font-mono)">N</text>
+                  </svg>
+                </div>
+                <div class="map-scale">
+                  <span class="map-scale-bar" id="scaleBar" aria-hidden="true"></span>
+                  <span class="map-scale-label rp-mono" id="scaleLabel">≈ 2 m</span>
+                </div>
+              </div>
+              <p class="map-hint" id="mapHint">拖动旋转 · 双指缩放</p>
+              <div class="map-validation" id="mapValidation" role="status" aria-live="polite" hidden>
+                <span class="map-validation-mark" aria-hidden="true">!</span>
+                <span id="mapValidationText"></span>
+              </div>
+            </div>
+
+            <div class="map-controls">
+              <div class="ux u039 map-mode-tabs" id="mapModeTabs" role="tablist" aria-label="地图模式" data-mode="browse">
+                <span class="u039-pill" aria-hidden="true"></span>
+                <button class="u039-tab" id="modeBrowse" type="button" role="tab" aria-selected="true" data-map-mode="browse">浏览</button>
+                <button class="u039-tab" id="modeSelect" type="button" role="tab" aria-selected="false" data-map-mode="select">选点</button>
+              </div>
+              <div class="view-toggle" role="group" aria-label="地图视角">
+                <button class="view-btn" type="button" data-view="3d" aria-pressed="true">3D</button>
+                <button class="view-btn" type="button" data-view="top" aria-pressed="false">俯视</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="event-strip" id="eventStrip" role="status" aria-live="polite" hidden>
+            <span class="event-step" data-step="obstacle"><i aria-hidden="true"></i>发现障碍</span>
+            <span class="event-step" data-step="replan"><i aria-hidden="true"></i>重新规划</span>
+            <span class="event-step" data-step="reroute"><i aria-hidden="true"></i>开始绕行</span>
+            <span class="event-step" data-step="avoided"><i aria-hidden="true"></i>已避让</span>
+            <span class="event-step" data-step="arrived"><i aria-hidden="true"></i>到达</span>
+          </div>
+
+          <div class="undo-pill" id="undoPill" hidden>
+            <span class="undo-ring" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="2.2"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="var(--rp-orange)" stroke-width="1.7"/></svg>
+              <b class="rp-mono" id="undoNum">5</b>
+            </span>
+            <span class="undo-text" id="undoText">已加 5 号点</span>
+            <button class="undo-btn" id="undoBtn" type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9 8 5.5M4.5 9H13a5.5 5.5 0 0 1 0 11h-2"/></svg>
+              撤销上一点
+            </button>
+          </div>
+
+          <!-- 底部抽屉（Lucian #336 三段 detent 适配） -->
+          <section class="route-sheet" id="routeSheet" aria-label="路线与任务面板" data-phase="idle">
+            <button class="sheet-grip" id="sheetGrip" type="button" aria-label="展开或收起路线面板" aria-expanded="false">
+              <span class="grip-bar" aria-hidden="true"></span>
+            </button>
+            <div class="sheet-head" id="sheetHead">
+              <div class="sheet-head-text">
+                <div class="sheet-kicker"><span id="sheetKicker">路线预览</span></div>
+                <h2 class="sheet-title" id="sheetTitle">计划路线</h2>
+                <p class="sheet-meta" id="sheetMeta">4 个航点 · 14.8 m · 约 25 s</p>
+              </div>
+              <div class="sheet-head-side">
+                <button class="map-estop-btn" id="mapEstopBtn" type="button" aria-label="紧急停止">急停</button>
+                <span class="sheet-state" id="sheetState">仅预览</span>
+                <svg class="ic sheet-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+              </div>
+            </div>
+
+            <div class="sheet-body" id="sheetBody">
+              <!-- 计划 -->
+              <div class="sheet-view" data-sheet-view="plan">
+                <div class="route-summary">
+                  <div><span class="k">航点</span><span class="v rp-mono" id="sumWp">4</span></div>
+                  <div><span class="k">路线</span><span class="v rp-mono" id="sumDist">14.8 m</span></div>
+                  <div><span class="k">预计</span><span class="v rp-mono" id="sumEta">25 s</span></div>
+                  <div><span class="k">巡航</span><span class="v rp-mono">0.60 m/s</span></div>
+                </div>
+                <div class="route-facts">
+                  <div><span class="k">避障策略</span><span class="v" id="sumStrategy">绕行</span></div>
+                  <div><span class="k">新增点</span><span class="v" id="sumCustom">0</span></div>
+                  <div><span class="k">行驶方式</span><span class="v">演示加速 1.6×</span></div>
+                </div>
+                <p class="sheet-note" id="previewNote">路线为现场预览，尚未下发。滑动下方滑轨确认后开始模拟。</p>
+                <div class="wp-block">
+                  <div class="wp-block-head"><span class="k">途经航点</span><span class="k" id="wpModeNote">新点追加在 4 号点之后</span></div>
+                  <ol class="wp-list" id="wpList"></ol>
+                </div>
+              </div>
+
+              <!-- 任务 -->
+              <div class="sheet-view" data-sheet-view="mission" hidden>
+                <div class="mission-progress">
+                  <div class="mission-progress-head">
+                    <span class="k">任务进度</span>
+                    <span class="v rp-mono"><span id="missionPct">0</span>%</span>
+                  </div>
+                  <div class="progress-track" role="progressbar" aria-label="任务进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="missionProgressBar"><i id="missionProgress"></i></div>
+                </div>
+                <div class="mission-grid">
+                  <div><span class="k">下一航点</span><span class="v" id="missionNext">1 号点</span></div>
+                  <div><span class="k">剩余</span><span class="v rp-mono" id="missionRemain">14.8 m</span></div>
+                  <div><span class="k">已行驶</span><span class="v rp-mono" id="missionDist">0.0 m</span></div>
+                  <div><span class="k">模拟用时</span><span class="v rp-mono" id="missionElapsed">0.0 s</span></div>
+                </div>
+                <p class="sheet-note" id="missionNote">演示加速 1.6×：约 17 s 真实时间走完；避障由共享 RoveSim 模拟，并非实测规划。</p>
+                <div class="event-log-block">
+                  <div class="wp-block-head"><span class="k">事件记录</span><span class="k" id="eventCount">0</span></div>
+                  <ol class="event-log" id="eventLog" aria-live="polite"></ol>
+                </div>
+              </div>
+
+              <!-- 到达 -->
+              <div class="sheet-view" data-sheet-view="arrived" hidden>
+                <div class="arrival-head">
+                  <span class="arrival-mark" aria-hidden="true">
+                    <svg class="ic" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2L18.5 7"/></svg>
+                  </span>
+                  <div>
+                    <b id="arrivalTitle">已到达 · 冷却泵房</b>
+                    <small id="arrivalSub">本次模拟行程已保存到「行程」</small>
+                  </div>
+                </div>
+                <div class="arrival-grid">
+                  <div><span class="k">行驶里程</span><span class="v rp-mono" id="arriveDist">16.1 m</span></div>
+                  <div><span class="k">模拟用时</span><span class="v rp-mono" id="arriveTime">27.0 s</span></div>
+                  <div><span class="k">避让次数</span><span class="v rp-mono" id="arriveAvoid">1</span></div>
+                  <div><span class="k">绕行增加</span><span class="v rp-mono" id="arriveAdded">+1.4 m</span></div>
+                </div>
+                <div class="wp-block-head"><span class="k">本次事件</span><span class="k" id="arriveEventCount">0</span></div>
+                <ol class="event-log" id="arrivedEvents"></ol>
+                <button class="link-btn" id="btnNewRun" type="button">新的巡迹</button>
+              </div>
+            </div>
+
+            <div class="sheet-foot" id="sheetFoot">
+              <!-- 计划主操作：滑动确认（Lucian #462 适配） -->
+              <div class="foot-group" data-foot="plan">
+                <div class="ux u462 slide-confirm" id="slideConfirm" data-state="idle">
+                  <div class="u462-tr" id="slideTrack">
+                    <i class="u462-fill" aria-hidden="true"></i>
+                    <span class="u462-lb u462-sh" aria-hidden="true">滑动开始循迹</span>
+                    <span class="u462-lb u462-ok" aria-hidden="true">已确认</span>
+                    <div class="u462-th" id="slideThumb" role="slider" tabindex="0" aria-label="滑动开始循迹；按 Enter 可直接确认" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                      <svg class="u462-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/><path d="m4 7 5 5-5 5" transform="translate(-1 0)"/></svg>
+                      <svg class="u462-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4.5 4.5 8.5-9.5"/></svg>
+                    </div>
+                    <i class="u462-ring" aria-hidden="true"></i>
+                  </div>
+                  <p class="u462-live" role="status" id="slideLive"></p>
+                </div>
+                <p class="slide-help">滑到最右或按 Enter 确认 · 确认后车辆才开始模拟移动</p>
+              </div>
+
+              <div class="foot-group" data-foot="running">
+                <button class="btn-primary" id="btnPause" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>暂停</button>
+                <button class="btn-secondary" id="btnTakeoverMap" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="16" r="5"/><path d="M12 11V6"/><circle cx="12" cy="4.6" r="1.8"/></svg>接管</button>
+                <button class="btn-text" id="btnEndMission" type="button">结束</button>
+              </div>
+
+              <div class="foot-group" data-foot="paused">
+                <button class="btn-primary" id="btnResume" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor" stroke="none"/></svg>继续循迹</button>
+                <button class="btn-secondary" id="btnTakeoverMapPaused" type="button">接管</button>
+                <button class="btn-text" id="btnEndPaused" type="button">结束</button>
+              </div>
+
+              <div class="foot-group" data-foot="waiting">
+                <button class="btn-primary" id="btnGoDetour" type="button">改为绕行并继续</button>
+                <button class="btn-text" id="btnEndWaiting" type="button">结束本次</button>
+              </div>
+
+              <div class="foot-group" data-foot="interrupted">
+                <button class="btn-primary" id="btnRestart" type="button">重新开始循迹</button>
+                <button class="btn-text" id="btnEndInterrupted" type="button">结束本次</button>
+              </div>
+
+              <div class="foot-group" data-foot="arrived">
+                <button class="btn-primary" id="btnReplayAvoid" type="button">重播避障</button>
+                <button class="btn-secondary" id="btnViewTrip" type="button">查看行程</button>
+              </div>
+
+              <div class="foot-group" data-foot="estopped">
+                <div class="estop-foot-note"><i aria-hidden="true"></i><span>已紧急停止 · 解除后不会自动继续</span></div>
+                <button class="btn-secondary btn-danger-outline" id="btnMapReleaseEstop" type="button">解除急停</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ================= 行程 ================= -->
+      <section class="tab-panel panel-trips" id="panel-trips" data-panel="trips" role="tabpanel" aria-labelledby="navTrips" aria-hidden="true" inert>
+        <div class="trips-list-view" id="tripsListView">
+          <div class="page-head trips-head">
+            <div>
+              <div class="rp-kicker">行程</div>
+              <h1 class="page-title">历史任务</h1>
+              <p class="page-sub">模拟演示记录 · 可回放 3D 轨迹</p>
+            </div>
+            <span class="trip-count rp-mono" id="tripCount">3</span>
+          </div>
+          <div class="trips-section-head">
+            <span class="k">最近巡迹</span>
+            <span class="k">轨迹 · 时间 · 避让</span>
+          </div>
+          <div class="trip-list" id="tripList"></div>
+          <p class="trips-footnote">全部为演示数据；「本次演示」会在你完成一次循迹后写入本列表。</p>
+        </div>
+
+        <div class="replay-view" id="replayView" hidden>
+          <div class="replay-head">
+            <button class="icon-btn replay-back" id="replayBack" type="button" aria-label="返回行程列表">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            </button>
+            <div class="replay-title-wrap">
+              <div class="rp-kicker">3D 回放</div>
+              <h2 class="replay-title" id="replayTitle">A 区夜班巡检</h2>
+              <p class="replay-sub" id="replaySub">12 月 24 日 16:20 · 冷却泵房</p>
+            </div>
+            <span class="replay-avoid" id="replayAvoid">避让 1 次</span>
+          </div>
+          <div class="replay-stage" id="replayStage">
+            <div class="replay-canvas-wrap" id="replayWrap">
+              <canvas id="replayCanvas" aria-label="历史任务三维点云与轨迹回放"></canvas>
+              <div class="map-vignette" aria-hidden="true"></div>
+              <div class="map-labels" id="replayLabels" aria-hidden="true"></div>
+            </div>
+            <div class="replay-stage-tag"><i aria-hidden="true"></i>3D 轨迹回放 · 模拟数据</div>
+            <div class="replay-legend" aria-hidden="true">
+              <span><i class="lg-played"></i>已播放</span>
+              <span><i class="lg-unplayed"></i>未播放</span>
+              <span><i class="lg-obstacle"></i>障碍</span>
+            </div>
+          </div>
+          <div class="replay-panel">
+            <div class="replay-row">
+              <button class="play-btn" id="replayPlay" type="button" aria-label="播放回放">
+                <svg class="ic ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor" stroke="none"/></svg>
+                <svg class="ic ic-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+              </button>
+              <div class="replay-time">
+                <span class="rp-mono" id="replayTime">00:00.0</span>
+                <span class="rp-mono replay-dur" id="replayDur">/ 00:28.0</span>
+              </div>
+              <span class="replay-speed rp-mono" id="replaySpeed">0.60 m/s</span>
+            </div>
+            <div class="timeline" id="timeline">
+              <div class="tl-rail">
+                <div class="tl-fill" id="tlFill"></div>
+                <div class="tl-pause" id="tlPause"></div>
+                <div class="tl-ticks" id="tlTicks"></div>
+                <div class="tl-thumb" id="tlThumb"></div>
+              </div>
+              <input class="tl-input" id="replayRange" type="range" min="0" max="28" step="0.05" value="0" aria-label="回放时间轴" aria-valuetext="0.0 秒">
+            </div>
+            <div class="replay-event">
+              <span class="k">当前事件</span>
+              <span class="replay-event-label" id="replayEvent">尚未开始</span>
+              <span class="replay-progress rp-mono" id="replayProgress">0%</span>
+            </div>
+            <p class="replay-note">轨迹与事件来自共享模拟数据；拖动时间轴会暂停播放，按播放键继续。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 设备 ================= -->
+      <section class="tab-panel panel-device" id="panel-device" data-panel="device" role="tabpanel" aria-labelledby="navDevice" aria-hidden="true" inert>
+        <div class="page-scroll device-page">
+          <div class="page-head">
+            <div>
+              <div class="rp-kicker">设备</div>
+              <h1 class="page-title">巡野 01</h1>
+              <p class="page-sub">X1 · 北仓 A 区 · 电量 78%</p>
+            </div>
+            <span class="state-chip" data-state="online"><i aria-hidden="true"></i>在线</span>
+          </div>
+
+          <section class="dev-section" aria-labelledby="devDisplay">
+            <h2 class="dev-title" id="devDisplay">显示</h2>
+            <div class="setting-row">
+              <div class="setting-text">
+                <div class="setting-name">主题</div>
+                <div class="setting-desc">地图画布始终为深色光学舱；其余界面随主题切换</div>
+              </div>
+              <div class="seg seg-theme" role="group" aria-label="主题">
+                <button type="button" class="theme-opt" data-theme-set="night" aria-pressed="true">
+                  <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2Z"/></svg>夜间
+                </button>
+                <button type="button" class="theme-opt" data-theme-set="day" aria-pressed="false">
+                  <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>日光
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="dev-section" aria-labelledby="devControl">
+            <h2 class="dev-title" id="devControl">遥控与安全</h2>
+
+            <div class="slider-block">
+              <div class="ux u017 speed-slider" id="speedSlider" style="--v:1">
+                <div class="u017-head">
+                  <b>速度上限</b>
+                  <span id="speedSliderCaption">当前 0.50 m/s · 云端上限 0.50 m/s</span>
+                </div>
+                <div class="u017-track" id="speedTrack">
+                  <span class="u017-fill" aria-hidden="true"></span>
+                  <span class="u017-bub" aria-hidden="true"><span class="u017-val" id="speedBubble">0.50 m/s</span></span>
+                  <span class="u017-thumb" id="speedThumb" role="slider" tabindex="0" aria-label="手动遥控速度上限" aria-valuemin="0.2" aria-valuemax="0.5" aria-valuenow="0.5" aria-valuetext="0.50 m/s"></span>
+                </div>
+                <div class="u017-ticks" aria-hidden="true"><span>0.2</span><span>0.3</span><span>0.4</span><span>0.5</span></div>
+              </div>
+              <p class="dev-note">仅作用于手动遥控；巡迹巡航固定 0.60 m/s。松开即停，限速立即生效。</p>
+            </div>
+
+            <div class="setting-block">
+              <div class="setting-head">
+                <div class="setting-text">
+                  <div class="setting-name">避障策略</div>
+                  <div class="setting-desc">循迹中遇到障碍后的动作；下一次循迹生效</div>
+                </div>
+              </div>
+              <div class="seg seg-wide seg-strategy" role="group" aria-label="避障策略">
+                <button type="button" class="strategy-opt" data-strategy="detour" aria-pressed="true">绕行</button>
+                <button type="button" class="strategy-opt" data-strategy="wait" aria-pressed="false">停车等待</button>
+              </div>
+              <p class="dev-note" id="strategyNote">绕行：自动重规划并绕过障碍，约多走 1.4 m。停车等待：原地停车、不自动绕行，需要你在任务面板改为绕行或结束本次。</p>
+            </div>
+
+            <div class="safety-grid">
+              <div><span class="k">控制租约</span><span class="v rp-mono">30 s</span></div>
+              <div><span class="k">输入续期</span><span class="v">操作即续</span></div>
+              <div><span class="k">离页释放</span><span class="v">切页 / 隐藏</span></div>
+              <div><span class="k">急停</span><span class="v">优先于全部</span></div>
+            </div>
+            <p class="dev-note subtle">原型设定，不代表真实车端安全实现；失联停车为设计目标，未实测。</p>
+          </section>
+
+          <section class="dev-section" aria-labelledby="devLink">
+            <h2 class="dev-title" id="devLink">链路 <span class="dev-title-aside">模拟数据</span></h2>
+            <div class="data-list">
+              <div class="data-row"><span class="k">云端中继</span><span class="v"><i class="dot-online" aria-hidden="true"></i>在线 · RTT <b class="rp-mono js-rtt">86</b> ms</span></div>
+              <div class="data-row"><span class="k">视频通道</span><span class="v">SFU 在线 · <span class="rp-mono">1.8 Mbps</span></span></div>
+              <div class="data-row"><span class="k">任务存储</span><span class="v">已同步 · <span class="rp-mono">12 s</span> 前</span></div>
+              <div class="data-row"><span class="k">最近检查</span><span class="v" id="linkLastCheck">刚刚</span></div>
+            </div>
+            <button class="btn-ghost" id="retestLink" type="button">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.7-3M4 13a8 8 0 0 0 14.7 3"/><path d="M4 5v5h5M20 19v-5h-5"/></svg>
+              重新测速
+            </button>
+            <p class="dev-note">视频通道为原型占位，本页「模拟前视」由点云生成，不接真实视频流。</p>
+          </section>
+
+          <section class="dev-section" aria-labelledby="devSafety">
+            <h2 class="dev-title" id="devSafety">连接安全 <span class="dev-title-aside">原型设定</span></h2>
+            <ul class="safety-list">
+              <li><span class="safety-index rp-mono">01</span><span>接管需按住 0.6 s；摇杆与点动松开即停。</span></li>
+              <li><span class="safety-index rp-mono">02</span><span>控制租约 30 s，操作续期；切离现场或页面隐藏即释放控制。</span></li>
+              <li><span class="safety-index rp-mono">03</span><span>急停即时生效，解除后不会自动继续；巡迹中断需回地图重新开始。</span></li>
+              <li><span class="safety-index rp-mono">04</span><span>失联时车端 1.5 s 内停车为设计目标，原型未实测。</span></li>
+            </ul>
+          </section>
+
+          <section class="dev-foot">
+            <div class="dev-foot-mark"><i aria-hidden="true"></i>原型 · 模拟数据</div>
+            <p>演示场地、点云、遥测与链路读数均为模拟，不代表实机扫描、算法或生产性能。</p>
+            <button class="btn-text-danger" id="resetDemo" type="button">重置演示数据</button>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= 底部导航 ================= -->
+    <nav class="bottom-nav" id="bottomNav" role="tablist" aria-label="主导航">
+      <button class="nav-btn" id="navField" type="button" role="tab" data-tab="field" aria-selected="false" aria-controls="panel-field" tabindex="-1">
+        <span class="nav-ic-wrap" aria-hidden="true">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.2"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4"/></svg>
+        </span>
+        <span class="nav-label">现场</span>
+        <i class="nav-indicator" aria-hidden="true"></i>
+      </button>
+      <button class="nav-btn is-active" id="navMap" type="button" role="tab" data-tab="map" aria-selected="true" aria-controls="panel-map">
+        <span class="nav-ic-wrap" aria-hidden="true">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M3 6.4 8.6 4 15.4 6.6 21 4.2v13.4L15.4 20 8.6 17.4 3 19.8V6.4Z"/><path d="M8.6 4v13.4M15.4 6.6V20"/></svg>
+        </span>
+        <span class="nav-label">地图</span>
+        <i class="nav-indicator" aria-hidden="true"></i>
+      </button>
+      <button class="nav-btn" id="navTrips" type="button" role="tab" data-tab="trips" aria-selected="false" aria-controls="panel-trips" tabindex="-1">
+        <span class="nav-ic-wrap" aria-hidden="true">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M5.5 19.5v-8a4 4 0 0 1 4-4h6.2"/><circle cx="5.5" cy="19.5" r="1.9"/><circle cx="17.5" cy="6" r="2"/><path d="M14.8 7.5 12 4.7h4.2"/></svg>
+        </span>
+        <span class="nav-label">行程</span>
+        <i class="nav-indicator" aria-hidden="true"></i>
+      </button>
+      <button class="nav-btn" id="navDevice" type="button" role="tab" data-tab="device" aria-selected="false" aria-controls="panel-device" tabindex="-1">
+        <span class="nav-ic-wrap" aria-hidden="true">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h7.4M16.2 7H20M4 12h2.4M10.8 12H20M4 17h8.4M17.2 17H20"/><circle cx="13.8" cy="7" r="2.1"/><circle cx="8.7" cy="12" r="2.1"/><circle cx="15" cy="17" r="2.1"/></svg>
+        </span>
+        <span class="nav-label">设备</span>
+        <i class="nav-indicator" aria-hidden="true"></i>
+      </button>
+    </nav>
+
+    <!-- ================= 链路与主题抽屉 ================= -->
+    <div class="drawer-root" id="linkDrawer" aria-hidden="true" inert>
+      <div class="scrim" data-close="linkDrawer"></div>
+      <section class="sheet-drawer" role="dialog" aria-modal="true" aria-labelledby="linkDrawerTitle">
+        <div class="drawer-grip" aria-hidden="true"><span></span></div>
+        <div class="drawer-head">
+          <div>
+            <div class="rp-kicker">链路</div>
+            <h2 id="linkDrawerTitle">云端中继与主题</h2>
+          </div>
+          <button class="icon-btn" id="linkDrawerClose" type="button" aria-label="关闭链路面板">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <div class="drawer-body">
+          <div class="drawer-status">
+            <span class="state-chip" data-state="online"><i aria-hidden="true"></i>云端中继在线</span>
+            <span class="rp-mono drawer-rtt">RTT <b class="js-rtt">86</b> ms</span>
+          </div>
+          <div class="data-list">
+            <div class="data-row"><span class="k">中继区域</span><span class="v">华东 · 自托管</span></div>
+            <div class="data-row"><span class="k">视频通道</span><span class="v">SFU 在线 · 1.8 Mbps</span></div>
+            <div class="data-row"><span class="k">轨迹入库</span><span class="v">已同步 · 12 s 前</span></div>
+            <div class="data-row"><span class="k">控制通道</span><span class="v">WSS · 已连接（模拟）</span></div>
+          </div>
+          <div class="drawer-theme">
+            <div>
+              <div class="setting-name">界面主题</div>
+              <div class="setting-desc">地图画布保持深色光学舱</div>
+            </div>
+            <div class="seg seg-theme" role="group" aria-label="主题">
+              <button type="button" class="theme-opt" data-theme-set="night" aria-pressed="true">夜间</button>
+              <button type="button" class="theme-opt" data-theme-set="day" aria-pressed="false">日光</button>
+            </div>
+          </div>
+          <p class="drawer-note">以上链路数值均为原型模拟数据，不是真实网络测量。</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= 通用确认框 ================= -->
+    <div class="modal-root" id="modalRoot" aria-hidden="true" inert>
+      <div class="scrim" data-close="modalRoot"></div>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalBody">
+        <div class="modal-mark" id="modalMark" aria-hidden="true">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12 3.2 21 19.5H3L12 3.2Z"/><path d="M12 9.5v4.6"/><circle cx="12" cy="16.8" r=".9" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <h2 class="modal-title" id="modalTitle">确认操作</h2>
+        <p class="modal-body" id="modalBody"></p>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="modalCancel" type="button">取消</button>
+          <button class="btn-primary" id="modalConfirm" type="button">确认</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast-host" id="toastHost" role="status" aria-live="polite"></div>
+    <div class="sr-only" id="liveRegion" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="../shared/three.iife.js"></script>
+  <script src="../shared/site.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

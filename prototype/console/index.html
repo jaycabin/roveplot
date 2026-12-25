@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>巡野 ROVEPLOT · 云端控制台（原型）</title>
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="lucian.css">
+  <link rel="stylesheet" href="console.css">
+</head>
+<body>
+<!-- Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039
+     #074 · https://lucianlabs.dev/uxui-prompt/#074 · #195 · https://lucianlabs.dev/uxui-prompt/#195
+     #238 · https://lucianlabs.dev/uxui-prompt/#238 · #355 · https://lucianlabs.dev/uxui-prompt/#355
+     #447 · https://lucianlabs.dev/uxui-prompt/#447
+     The six elements are adapted in lucian.css / lucian.js; see NOTES.md for the mapping. -->
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19.2 12z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.4" y="5" width="3.6" height="14" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9.2 5.2 16 12l-6.8 6.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.8 12.6 9.6 17.4 19.4 6.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.8 21.2 19.8H2.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.4v4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="16.7" r=".8" fill="currentColor"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="5.4" cy="18.4" r="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="18.6" cy="5.6" r="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 17.6c3.4-.6 1.4-4.8 4.3-5.8 2.6-.9 1.4-4.2 5.2-5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6 4.7h11.6l-2.2 3.7 2.2 3.7H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.2 16.8v-5.7a5.8 5.8 0 0 1 11.6 0v5.7l1.7 1.7H4.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.7 20.2a2.4 2.4 0 0 0 4.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.6 10.1A8 8 0 1 1 5.3 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.4 4.9v5.4h5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-persp" viewBox="0 0 24 24"><path d="M12 3.4 20 7.8v8.4L12 20.6 4 16.2V7.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 7.8 12 12.2l8-4.4M12 12.2v8.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-top" viewBox="0 0 24 24"><rect x="4.4" y="4.4" width="15.2" height="15.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 4.4v15.2M4.4 12h15.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-north" viewBox="0 0 24 24"><path d="M12 2.6 19 20.8l-7-4.3-7 4.3z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-relay" viewBox="0 0 24 24"><path d="M12 21v-9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="9.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.1 3.9a8 8 0 0 0 0 11M16.9 3.9a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3.4" y="6.2" width="11.6" height="11.6" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15 10.6 20.4 7.8v8.4L15 13.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.6" rx="7" ry="2.9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 5.6v6c0 1.6 3.1 2.9 7 2.9s7-1.3 7-2.9v-6M5 11.6v6c0 1.6 3.1 2.9 7 2.9s7-1.3 7-2.9v-6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-storage" viewBox="0 0 24 24"><path d="M4 7.8h16v11H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 7.8 7.2 4.2h9.6L20 7.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="16.6" cy="13.3" r="1" fill="currentColor"/><path d="M7.2 13.3h6.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-rover" viewBox="0 0 24 24"><rect x="4" y="8.6" width="16" height="7.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="7.8" cy="17.6" r="1.9" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.2" cy="17.6" r="1.9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.2 8.6V5.8h5.6v2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3.2 3.2 20.8 20.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5.2 10.4a11 11 0 0 1 4-2.3M14.6 8.4a11 11 0 0 1 4.2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8.4 13.9a6.4 6.4 0 0 1 2.4-1.3M15.2 12.9a6.4 6.4 0 0 1 .8.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="18" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6.2 10.8 12 5l5.8 5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="rp-app console" id="app" data-mode="live">
+  <h1 class="sr-only">巡野 ROVEPLOT 云端控制台：机队监管、三维回放与服务健康</h1>
+
+  <header class="topbar">
+    <div class="top-left">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+          <circle cx="14" cy="14" r="12.2" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".42"/>
+          <circle cx="14" cy="14" r="8.4" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".22"/>
+          <path d="M14 3.6 20.3 21l-6.3-3.8L7.7 21z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="14" cy="14" r="1.3" fill="currentColor"/>
+        </svg>
+        <span class="brand-cn">巡野</span>
+        <span class="brand-latin">ROVEPLOT</span>
+        <span class="brand-ctx">云端控制台</span>
+      </div>
+      <span class="top-rule" aria-hidden="true"></span>
+      <div class="site-info">
+        <span class="site-name">北仓 A 区</span>
+        <span class="site-sub"><span class="site-venue">东侧巡检通道</span><span class="site-mid" aria-hidden="true">·</span><span class="site-shift">夜班 <span id="dutyClock" class="rp-mono">18:47</span></span></span>
+      </div>
+    </div>
+
+    <div class="top-center">
+      <div class="u039 mode-switch" id="modeSwitch">
+        <div class="u039-tabs" role="tablist" aria-label="工作模式">
+          <span class="u039-pill" aria-hidden="true"></span>
+          <button class="u039-tab" type="button" role="tab" id="tabLive" data-mode="live" aria-selected="true" aria-controls="workspace">实时</button>
+          <button class="u039-tab" type="button" role="tab" id="tabReplay" data-mode="replay" aria-selected="false" aria-controls="workspace" tabindex="-1">回放</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <span class="proto-badge" title="设计方案阶段的高保真原型，所有数据均为模拟">原型 · 模拟数据</span>
+
+      <button class="u355 sync" id="sync" type="button" data-s="saving" aria-label="轨迹入库状态：轨迹写入中" title="轨迹与录像入库状态（模拟）；入库后可点击重新校验">
+        <svg viewBox="0 0 24 20" aria-hidden="true">
+          <path class="u355-cl" d="M7 16.5h10.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 7.6 4.5 4.5 0 0 0 7 16.5z"/>
+          <circle class="u355-d" cx="9" cy="12" r="1.2"/>
+          <circle class="u355-d" cx="12.5" cy="12" r="1.2"/>
+          <circle class="u355-d" cx="16" cy="12" r="1.2"/>
+          <path class="u355-ok" d="M9.3 12l2.2 2.1 4-4.2"/>
+          <path class="u355-sl" d="M4 2l17 17"/>
+          <path class="u355-sy" d="M15.5 10.5a3.4 3.4 0 1 1-1-2.4M15.5 6.8v1.8h-1.8"/>
+        </svg>
+        <span class="sync-text" id="syncText" role="status" aria-live="polite">轨迹写入中</span>
+      </button>
+
+      <button class="top-btn health-trigger" id="healthTrigger" type="button" aria-expanded="false" aria-controls="healthDrawer">
+        <span class="health-dot" aria-hidden="true"></span><span>服务健康</span>
+      </button>
+
+      <div class="u074 bell is-closed" id="bell">
+        <button class="u074-bell" id="bellBtn" type="button" aria-expanded="false" aria-controls="bellPanel" aria-label="事件与通知">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"></use></svg>
+          <span class="u074-badge" id="bellBadge" aria-hidden="true">0</span>
+        </button>
+        <div class="u074-pan" id="bellPanel" role="region" aria-label="事件与通知" inert>
+          <div class="u074-ph">
+            <div class="bell-tabs" role="tablist" aria-label="通知分类">
+              <button class="u074-tab" type="button" role="tab" data-filter="all" aria-selected="true">全部</button>
+              <button class="u074-tab" type="button" role="tab" data-filter="system" aria-selected="false">系统</button>
+            </div>
+            <button class="u074-all" id="bellReadAll" type="button">全部已读</button>
+          </div>
+          <ul class="u074-list" id="bellList" aria-live="polite"></ul>
+          <p class="bell-empty" id="bellEmpty" hidden>当前筛选下没有通知。</p>
+          <p class="bell-foot">通知与事件均为演示模拟；点击一条可跳转到对应事件或服务。</p>
+        </div>
+      </div>
+
+      <div class="u447 theme" id="themeWrap">
+        <button class="u447-b" id="themeBtn" type="button" role="switch" aria-checked="true" aria-label="夜间外观">
+          <span class="u447-sky"></span>
+          <span class="u447-ngt"></span>
+          <svg class="u447-sr" viewBox="0 0 90 58" aria-hidden="true"><path d="M14 9Q14 14 19 14Q14 14 14 19Q14 14 9 14Q14 14 14 9Z"/><path d="M42 6Q42 10 46 10Q42 10 42 14Q42 10 38 10Q42 10 42 6Z"/><path d="M28 31Q28 35 32 35Q28 35 28 39Q28 35 24 35Q28 35 28 31Z"/><path d="M60 23Q60 26 63 26Q60 26 60 29Q60 26 57 26Q60 26 60 23Z"/><circle cx="7" cy="31" r="1.3"/><circle cx="50" cy="42" r="1.1"/><circle cx="68" cy="10" r="1.3"/><circle cx="36" cy="51" r="1"/><circle cx="76" cy="38" r="1"/></svg>
+          <span class="u447-halo"><i></i><i></i><i></i></span>
+          <svg class="u447-cl" viewBox="0 0 136 68" aria-hidden="true"><g class="u447-cloud-a"><circle cx="34" cy="46" r="18"/><circle cx="58" cy="36" r="20"/><circle cx="86" cy="40" r="18"/><circle cx="110" cy="28" r="21"/><circle cx="132" cy="40" r="18"/></g><g class="u447-cloud-b"><circle cx="22" cy="60" r="16"/><circle cx="46" cy="52" r="18"/><circle cx="74" cy="56" r="18"/><circle cx="98" cy="46" r="19"/><circle cx="124" cy="54" r="19"/></g></svg>
+          <span class="u447-th"><svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="22" cy="24" r="6.5"/><circle cx="40" cy="38" r="8"/><circle cx="39" cy="18" r="3.6"/></svg></span>
+        </button>
+        <span class="theme-label" id="themeLabel" aria-hidden="true">夜间</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace" id="workspace" role="tabpanel" aria-labelledby="tabLive">
+    <aside class="side fleet-side" aria-label="机队与回放记录">
+      <section class="pane" id="fleetPane" aria-labelledby="fleetTitle">
+        <div class="pane-head">
+          <h2 id="fleetTitle">机队</h2>
+          <span class="pane-meta" id="fleetMeta">3 台 · 2 在线</span>
+        </div>
+        <div class="fleet-list" id="fleetList" role="listbox" aria-label="机队"></div>
+        <div class="pane-summary">
+          <h3>本班摘要</h3>
+          <dl class="kv">
+            <div><dt>在线设备</dt><dd class="rp-mono" id="sumOnline">2 / 3</dd></div>
+            <div><dt>进行中任务</dt><dd class="rp-mono" id="sumTasks">1</dd></div>
+            <div><dt>未读通知</dt><dd class="rp-mono" id="sumUnread">0</dd></div>
+          </dl>
+        </div>
+        <p class="side-note">场地、点云与路线来自共享演示数据；机队名册为本原型补充的模拟信息。</p>
+      </section>
+
+      <section class="pane" id="historyPane" aria-labelledby="historyTitle" hidden>
+        <div class="pane-head">
+          <h2 id="historyTitle">回放记录</h2>
+          <span class="pane-meta" id="historyMeta">2 条</span>
+        </div>
+        <p class="pane-hint">选择一次任务，回放完整轨迹、避障与事件。</p>
+        <div class="history-list" id="historyList" role="listbox" aria-label="回放记录"></div>
+        <div class="pane-summary">
+          <h3>回放说明</h3>
+          <p class="side-note">轨迹按记录时长插值还原，未播放段降低透明度。本次实时任务完成后会自动记录到这里；所有事件与路线均为演示数据。</p>
+        </div>
+      </section>
+    </aside>
+
+    <main class="stage" id="stage" data-mode="live">
+      <div class="map-stage" id="mapStage">
+        <canvas id="mapCanvas" class="map-canvas" aria-label="北仓 A 区演示点云地图"></canvas>
+        <div class="map-fallback" id="mapFallback" hidden>
+          <strong>3D 地图未能初始化</strong>
+          <span>当前浏览器没有可用的 WebGL。机队列表、检查器与回放时间轴仍可使用。</span>
+        </div>
+        <div class="map-labels" id="mapLabels" aria-hidden="true"></div>
+
+        <div class="map-caption">
+          <h2 class="map-title">北仓 A 区 <span>东侧巡检通道</span></h2>
+          <p class="map-meta">
+            <span class="map-sim">模拟点云 · 非实机扫描</span>
+            <span aria-hidden="true">·</span><span id="mapMetaCount">26,690 点</span>
+            <span aria-hidden="true">·</span><span id="mapMetaUpdated">建图更新 12 s 前</span>
+          </p>
+          <div class="map-status" id="mapStatus" role="status" aria-live="polite"><span class="map-status-dot" aria-hidden="true"></span><span id="mapStatusText">实时 · 准备开始</span></div>
+        </div>
+
+        <div class="map-tools">
+          <div class="seg" role="group" aria-label="地图视角">
+            <button type="button" id="viewPersp" class="is-on" aria-pressed="true">透视</button>
+            <button type="button" id="viewTop" aria-pressed="false">俯视</button>
+          </div>
+          <button type="button" class="map-tool-btn" id="viewReset" title="复位到初始视角">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-reset"></use></svg><span>复位</span>
+          </button>
+        </div>
+
+        <div class="map-legend">
+          <div class="compass" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="compass-arrow" id="compassArrow"><use href="#i-north"></use></svg>
+            <span>北</span>
+          </div>
+          <div class="legend-list">
+            <span class="legend-item"><i class="lg lg-plan"></i>计划路线</span>
+            <span class="legend-item"><i class="lg lg-trail"></i>已走轨迹</span>
+            <span class="legend-item"><i class="lg lg-reroute"></i>绕行段</span>
+            <span class="legend-item"><i class="lg lg-robot"></i>当前位姿</span>
+            <span class="legend-item"><i class="lg lg-obstacle"></i>障碍</span>
+          </div>
+          <span class="legend-range">场地 20 × 12 m · 网格 2 m</span>
+        </div>
+        <div class="map-hint">拖拽旋转 · 滚轮缩放 · 右键平移</div>
+      </div>
+
+      <footer class="map-footer" id="mapFooter" aria-label="任务进度与回放控制">
+        <div class="live-strip" id="liveStrip">
+          <div class="foot-row">
+            <div class="foot-lead">
+              <span class="foot-dot" id="liveFootDot" aria-hidden="true"></span>
+              <span class="foot-title" id="liveFootTitle">任务进行中</span>
+              <span class="foot-sep" aria-hidden="true">·</span>
+              <span class="foot-sub" id="liveFootSub">巡野 01 · A 区夜班巡检</span>
+            </div>
+            <span class="foot-chip" id="liveFootSpeed">演示加速 1.6×</span>
+          </div>
+          <div class="live-rail" id="liveRail" role="progressbar" aria-label="任务进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="尚未开始">
+            <div class="live-rail-fill" id="liveRailFill"></div>
+            <span class="live-rail-mark" id="liveRailObstacle" hidden></span>
+          </div>
+          <div class="foot-row foot-row-bottom">
+            <span class="foot-note" id="liveFootDistance">已行驶 0.0 m / 14.8 m</span>
+            <span class="foot-tail">
+              <span class="foot-note" id="liveFootNext">下一航点 1 号点 · 已用 00:00</span>
+              <button class="btn-small" id="replayLiveBtn" type="button" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"></use></svg>回放本次
+              </button>
+            </span>
+          </div>
+        </div>
+
+        <div class="replay-strip" id="replayStrip" hidden>
+          <div class="foot-row replay-main">
+            <button class="transport" id="playBtn" type="button" aria-label="播放回放">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use id="playIcon" href="#i-play"></use></svg>
+            </button>
+            <div class="time-readout">
+              <span id="timeCur" class="time-cur">00:00.0</span>
+              <span class="time-total">/ <span id="timeTotal">00:28.0</span></span>
+            </div>
+            <div class="timeline">
+              <div class="tl-track" id="tlSlider" role="slider" tabindex="0" aria-label="回放时间轴" aria-valuemin="0" aria-valuemax="28" aria-valuenow="0" aria-valuetext="00:00">
+                <div class="tl-rail"><div class="tl-fill" id="tlFill"></div></div>
+                <div class="tl-thumb" id="tlThumb" aria-hidden="true"></div>
+              </div>
+              <div class="tl-marks" id="tlMarks"></div>
+            </div>
+            <button class="speed-btn" id="speedBtn" type="button" aria-label="回放速度 1 倍">1×</button>
+          </div>
+          <div class="foot-row replay-sub">
+            <span class="foot-note" id="replayPhase">出发</span>
+            <span class="foot-keys">空格 播放/暂停 · ←/→ 逐秒 · Home/End 首尾</span>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <aside class="side inspector" id="inspector" aria-label="设备与任务检查器">
+      <div class="insp-pane" id="inspLive">
+        <div class="insp-head">
+          <div class="insp-id"><h2 class="insp-name" id="liveName">巡野 01</h2><span class="insp-model" id="liveModel">X1</span></div>
+          <span class="state-chip" id="liveStateChip">任务中</span>
+        </div>
+        <p class="insp-sub" id="liveSub">A 区夜班巡检 · 目标 冷却泵房</p>
+
+        <div class="video-frame">
+          <canvas id="liveCam" class="sim-canvas" aria-label="由演示点云合成的模拟前视画面"></canvas>
+          <div class="video-ui">
+            <div class="video-top">
+              <span class="video-tag"><span class="sim-mark">SIM</span>模拟视频输入</span>
+              <span class="video-time" id="liveVideoTime">SIM 00:00</span>
+            </div>
+            <div class="video-bottom">
+              <span class="video-note">点云合成 · 非实拍</span>
+              <span class="video-hud" id="liveVideoHud">航向 087° · 0.00 m/s</span>
+            </div>
+          </div>
+          <div class="video-offline" id="liveVideoOffline" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wifi-off"></use></svg>
+            <strong>设备离线</strong>
+            <span>无视频流 · 最后上报 <span id="offlineLast">18:12</span></span>
+          </div>
+        </div>
+
+        <div class="link-row" id="liveLinks">
+          <span class="link-item"><span class="link-label">云端中继</span><span class="link-state" id="linkRelay"><i class="dot" aria-hidden="true"></i><span>在线</span></span></span>
+          <span class="link-item"><span class="link-label">SFU<span class="link-extra"> 媒体</span></span><span class="link-state" id="linkSfu"><i class="dot" aria-hidden="true"></i><span>在线</span></span></span>
+          <span class="link-item"><span class="link-label">中继 RTT</span><span class="link-value rp-mono" id="linkRtt">86 ms</span></span>
+        </div>
+
+        <div class="telem-grid" id="liveTelem">
+          <div class="telem"><span class="telem-lbl" id="telemLbl1">速度</span><span class="telem-val"><span class="rp-mono" id="telemVal1">0.00</span><span class="telem-unit" id="telemUnit1">m/s</span></span></div>
+          <div class="telem"><span class="telem-lbl" id="telemLbl2">已行驶</span><span class="telem-val"><span class="rp-mono" id="telemVal2">0.0</span><span class="telem-unit" id="telemUnit2">m</span></span></div>
+          <div class="telem"><span class="telem-lbl" id="telemLbl3">电量</span><span class="telem-val"><span class="rp-mono" id="telemVal3">78</span><span class="telem-unit" id="telemUnit3">%</span></span></div>
+          <div class="telem"><span class="telem-lbl" id="telemLbl4">定位误差</span><span class="telem-val"><span class="rp-mono" id="telemVal4">0.06</span><span class="telem-unit" id="telemUnit4">m</span></span></div>
+        </div>
+
+        <div class="insp-section">
+          <div class="section-head"><h3>当前任务</h3><span class="phase-tag" id="liveMissionPhase">准备开始</span></div>
+          <div id="liveMissionBody"></div>
+        </div>
+
+        <div class="events-block">
+          <div class="section-head"><h3 id="liveEventsTitle">任务事件</h3><span class="count" id="liveEventCount">0 条</span></div>
+          <ol class="event-list" id="liveEvents" aria-label="任务事件"></ol>
+        </div>
+      </div>
+
+      <div class="insp-pane" id="inspReplay" hidden>
+        <div class="insp-head">
+          <div class="insp-id"><h2 class="insp-name" id="replayName">A 区夜班巡检</h2></div>
+          <span class="state-chip" id="replayChip">含避让</span>
+        </div>
+        <p class="insp-sub" id="replaySub">—</p>
+
+        <div class="video-frame">
+          <canvas id="replayCam" class="sim-canvas" aria-label="回放时刻对应的模拟前视画面"></canvas>
+          <div class="video-ui">
+            <div class="video-top">
+              <span class="video-tag"><span class="sim-mark">SIM</span>模拟视频输入</span>
+              <span class="video-time" id="replayVideoTime">SIM 00:00</span>
+            </div>
+            <div class="video-bottom">
+              <span class="video-note">点云合成 · 非实拍</span>
+              <span class="video-hud" id="replayVideoHud">航向 087° · 0.60 m/s</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="u195 chapters" id="chapters" role="group" aria-label="回放章节"></div>
+        <div class="summary-grid" id="replaySummary"></div>
+
+        <div class="events-block">
+          <div class="section-head"><h3>任务事件</h3><span class="count" id="replayEventCount">0 条</span></div>
+          <ol class="event-list" id="replayEvents" aria-label="回放事件"></ol>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <aside class="health-drawer" id="healthDrawer" role="dialog" aria-modal="false" aria-labelledby="healthTitle" aria-describedby="healthDesc" hidden>
+    <div class="health-drawer-head">
+      <div>
+        <p class="drawer-kicker">云端服务 · 模拟监测</p>
+        <h2 id="healthTitle">服务健康</h2>
+      </div>
+      <button class="icon-btn" id="healthClose" type="button" aria-label="关闭服务健康面板">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <div class="health-drawer-body">
+      <div class="u238" id="healthCard">
+        <div class="u238-hd">
+          <span class="u238-pu" aria-hidden="true"></span>
+          <div><b id="healthSummary">全部服务运行正常</b><small id="healthChecked">模拟监测 · 最近检查 18:47:52</small></div>
+          <button class="u238-check" id="healthRefresh" type="button">重新检查</button>
+        </div>
+        <div class="u238-ls" id="healthList"></div>
+      </div>
+      <p class="health-note" id="healthDesc">可用率为最近 30 天的演示值，每项服务的检查时间与故障记录均为模拟；本面板不代表真实云端运行状态。按 Esc 关闭。</p>
+    </div>
+  </aside>
+
+  <noscript>
+    <p class="noscript">此原型需要启用 JavaScript 才能显示 3D 地图与交互。</p>
+  </noscript>
+</div>
+
+<script src="../shared/three.iife.js"></script>
+<script src="../shared/site.js"></script>
+<script src="simcam.js"></script>
+<script src="map.js"></script>
+<script src="lucian.js"></script>
+<script src="console.js"></script>
+</body>
+</html>

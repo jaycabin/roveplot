@@ -1,0 +1,33 @@
+# 由 GitHub Actions 构建并发布到 Release；不要把二进制重新提交回仓库
+/dist-shells/
+/shell/**/dist/
+/shell/android/.gradle/
+/shell/android/**/build/
+/shell/android/local.properties
+/shell/car/.appimage-tools/
+/.appimage-tools/
+/appimagetool-*.AppImage
+
+# 本地工具与临时文件
+*.log
+*.swp
+.DS_Store
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+
+# 设计原型的人工 QA 临时截图（正式截图保留在 shots/、shots/hub/）
+/shots/qa/
+/shots/qa2-*.png
+/shots/hub-*.png
+/shots/hub-full.png
+/shots/hub-mobile-hero.png
+/shots/tmp-*.png
+
+# 旧原型中间截图
+/shots/mobile-map-412.png
+/shots/mobile-field-412.png
+/shots/mobile-field-test.png
+/shots/lead-*.png

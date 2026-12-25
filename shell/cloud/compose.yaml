@@ -1,0 +1,17 @@
+# 巡野 ROVEPLOT · 云端空壳的本地 Compose 示例。
+# 注意：这不是 docs/03 的完整云端栈；这里只有 API 状态壳，没有数据库、LiveKit、WSS 网关或身份服务。
+services:
+  cloud:
+    build:
+      context: .
+      args:
+        VERSION: "0.1.0-shell"
+    image: roveplot-cloud:0.1.0-shell
+    environment:
+      ROVEPLOT_CLOUD_LISTEN: ":8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    security_opt:
+      - "no-new-privileges:true"
+    restart: "no"

@@ -1,0 +1,283 @@
+/* 巡野 ROVEPLOT · 共享设计令牌
+   原型与设计规范唯一来源；移动端与云端控制台都从这里读颜色、字阶和动效。
+   地图画布在所有主题中保持"光学舱"深色：点云与路径需要稳定对比度。 */
+
+@font-face {
+  font-family: "Noto Sans SC";
+  src: url("./fonts/NotoSansSC-VF.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("./fonts/InstrumentSans-VF.ttf") format("truetype");
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/IBMPlexMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* ---- 主题：夜间外业（默认） ---- */
+  --rp-ground: #0a100d;
+  --rp-surface: #111814;
+  --rp-raised: #17211c;
+  --rp-well: #0d1411;
+  --rp-line: rgba(236, 234, 224, 0.12);
+  --rp-line-strong: rgba(236, 234, 224, 0.22);
+  --rp-ink: #eceae0;
+  --rp-ink-2: #b8c0b8;
+  --rp-ink-3: #87948b;
+  --rp-ink-4: #5f6b63;
+  --rp-orange: #ff6b3d;
+  --rp-orange-strong: #ff8259;
+  --rp-orange-soft: rgba(255, 107, 61, 0.14);
+  --rp-on-orange: #1c0d07;
+  --rp-mint: #98e3be;
+  --rp-mint-soft: rgba(152, 227, 190, 0.13);
+  --rp-sky: #8ab9d9;
+  --rp-sky-soft: rgba(138, 185, 217, 0.14);
+  --rp-amber: #e7b45c;
+  --rp-amber-soft: rgba(231, 180, 92, 0.14);
+  --rp-red: #ff625b;
+  --rp-red-soft: rgba(255, 98, 91, 0.14);
+  --rp-bone: #e9e2d0;
+  --rp-glass: rgba(15, 22, 18, 0.72);
+  --rp-glass-line: rgba(236, 234, 224, 0.16);
+  --rp-shadow: rgba(0, 0, 0, 0.34);
+  --rp-shadow-strong: rgba(0, 0, 0, 0.56);
+  --rp-selection: rgba(255, 107, 61, 0.2);
+
+  /* ---- 光学舱：地图在两种主题中保持同一深色 ---- */
+  --rp-map-bg: #070c0a;
+  --rp-map-floor: #0d1512;
+  --rp-map-grid: rgba(233, 226, 208, 0.075);
+  --rp-map-grid-strong: rgba(233, 226, 208, 0.13);
+  --rp-map-line: rgba(233, 226, 208, 0.29);
+  --rp-point-hi: #f2ecdc;
+  --rp-point-lo: #4d7767;
+  --rp-point-dim: #2b3932;
+  --rp-scan: rgba(152, 227, 190, 0.16);
+  --rp-map-orange: #ff6b3d;
+  --rp-map-sky: #8ab9d9;
+  --rp-map-mint: #98e3be;
+  --rp-map-amber: #e7b45c;
+  --rp-map-red: #ff625b;
+  --rp-map-bone: #e9e2d0;
+  --rp-map-ink: #eceae0;
+  --rp-map-ink-2: #aebbb2;
+  --rp-map-ink-3: #7e8c83;
+
+  /* ---- 字体 ---- */
+  --rp-font-sans: "Instrument Sans", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --rp-font-mono: "IBM Plex Mono", "Noto Sans SC", ui-monospace, monospace;
+
+  --rp-text-11: 11px;
+  --rp-text-12: 12px;
+  --rp-text-13: 13px;
+  --rp-text-14: 14px;
+  --rp-text-15: 15px;
+  --rp-text-17: 17px;
+  --rp-text-20: 20px;
+  --rp-text-24: 24px;
+  --rp-text-32: 32px;
+  --rp-text-44: 44px;
+  --rp-text-64: 64px;
+
+  --rp-leading-tight: 1.12;
+  --rp-leading-snug: 1.3;
+  --rp-leading-body: 1.55;
+  --rp-tracking-tight: -0.022em;
+  --rp-tracking-wide: 0.08em;
+
+  /* ---- 尺度、圆角与层级 ---- */
+  --rp-1: 4px;
+  --rp-2: 8px;
+  --rp-3: 12px;
+  --rp-4: 16px;
+  --rp-5: 20px;
+  --rp-6: 24px;
+  --rp-8: 32px;
+  --rp-10: 40px;
+  --rp-touch: 48px;
+  --rp-radius-xs: 4px;
+  --rp-radius-sm: 8px;
+  --rp-radius-md: 12px;
+  --rp-radius-lg: 18px;
+  --rp-radius-sheet: 24px;
+  --rp-radius-pill: 999px;
+  --rp-rail: 68px;
+  --rp-header: 56px;
+  --rp-z-map: 0;
+  --rp-z-overlay: 10;
+  --rp-z-sheet: 20;
+  --rp-z-header: 30;
+  --rp-z-toast: 50;
+
+  /* ---- 动效：有意、克制、可被关掉 ---- */
+  --rp-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --rp-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --rp-ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --rp-spring-soft: cubic-bezier(0.34, 1.12, 0.64, 1);
+  --rp-dur-press: 120ms;
+  --rp-dur-quick: 200ms;
+  --rp-dur-standard: 320ms;
+  --rp-dur-sheet: 420ms;
+  --rp-dur-reveal: 700ms;
+  --rp-dur-replan: 1100ms;
+  --rp-dur-scan: 4200ms;
+
+  /* ---- Lucian 元素桥接：移植元素时可直接使用 --ux-* ---- */
+  --ux-page: var(--rp-ground);
+  --ux-surface: var(--rp-surface);
+  --ux-surface-2: var(--rp-raised);
+  --ux-surface-3: var(--rp-well);
+  --ux-ink: var(--rp-ink);
+  --ux-ink-2: var(--rp-ink-2);
+  --ux-ink-3: var(--rp-ink-3);
+  --ux-line: var(--rp-line);
+  --ux-line-2: var(--rp-line-strong);
+  --ux-accent: var(--rp-orange);
+  --ux-accent-2: var(--rp-sky);
+  --ux-accent-soft: var(--rp-orange-soft);
+  --ux-accent-ink: var(--rp-on-orange);
+  --ux-mint: var(--rp-mint);
+  --ux-warn: var(--rp-amber);
+  --ux-danger: var(--rp-red);
+  --ux-glass: var(--rp-glass);
+  --ux-glass-line: var(--rp-glass-line);
+  --ux-shadow: var(--rp-shadow);
+  --ux-shadow-strong: var(--rp-shadow-strong);
+  --ux-ease: var(--rp-ease-out);
+  --ux-spring: var(--rp-spring-soft);
+}
+
+/* ---- 主题：日光外业（可由 data-theme="light" 切换，地图仍为深色） ---- */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --rp-ground: #f1ede2;
+  --rp-surface: #faf7ef;
+  --rp-raised: #ffffff;
+  --rp-well: #e8e3d7;
+  --rp-line: rgba(26, 36, 31, 0.12);
+  --rp-line-strong: rgba(26, 36, 31, 0.22);
+  --rp-ink: #18221d;
+  --rp-ink-2: #43514a;
+  --rp-ink-3: #5f6c64;
+  --rp-ink-4: #8a958e;
+  --rp-orange: #b9411b;
+  --rp-orange-strong: #a93b17;
+  --rp-orange-soft: rgba(200, 73, 31, 0.11);
+  --rp-on-orange: #fff8f2;
+  --rp-mint: #1c6e51;
+  --rp-mint-soft: rgba(28, 110, 81, 0.11);
+  --rp-sky: #286488;
+  --rp-sky-soft: rgba(40, 100, 136, 0.11);
+  --rp-amber: #85580f;
+  --rp-amber-soft: rgba(133, 88, 15, 0.11);
+  --rp-red: #b53932;
+  --rp-red-soft: rgba(181, 57, 50, 0.11);
+  --rp-bone: #4d4030;
+  --rp-glass: rgba(250, 247, 239, 0.78);
+  --rp-glass-line: rgba(26, 36, 31, 0.14);
+  --rp-shadow: rgba(55, 45, 28, 0.14);
+  --rp-shadow-strong: rgba(55, 45, 28, 0.22);
+  --rp-selection: rgba(200, 73, 31, 0.14);
+}
+
+/* 原型通用底座。应用可覆盖，但不要另起一套颜色。 */
+.rp-app,
+.rp-app *,
+.rp-app *::before,
+.rp-app *::after {
+  box-sizing: border-box;
+}
+.rp-app {
+  background: var(--rp-ground);
+  color: var(--rp-ink);
+  font-family: var(--rp-font-sans);
+  font-size: var(--rp-text-14);
+  line-height: var(--rp-leading-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.rp-mono {
+  font-family: var(--rp-font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.rp-num {
+  font-variant-numeric: tabular-nums;
+}
+.rp-label {
+  font-size: var(--rp-text-12);
+  color: var(--rp-ink-3);
+  line-height: var(--rp-leading-snug);
+}
+.rp-h1 {
+  margin: 0;
+  font-size: var(--rp-text-32);
+  font-weight: 620;
+  line-height: var(--rp-leading-tight);
+  letter-spacing: var(--rp-tracking-tight);
+}
+.rp-h2 {
+  margin: 0;
+  font-size: var(--rp-text-20);
+  font-weight: 600;
+  line-height: var(--rp-leading-snug);
+  letter-spacing: var(--rp-tracking-tight);
+}
+.rp-body {
+  margin: 0;
+  font-size: var(--rp-text-14);
+  line-height: var(--rp-leading-body);
+  color: var(--rp-ink-2);
+}
+.rp-focusable:focus-visible,
+.rp-app :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--rp-sky);
+  outline-offset: 3px;
+  border-radius: var(--rp-radius-xs);
+}
+.rp-app button {
+  font: inherit;
+  color: inherit;
+}
+.rp-app svg {
+  display: block;
+}
+.rp-app img,
+.rp-app canvas {
+  max-width: 100%;
+}
+
+/* 动效可关：系统开关与原型内开关都认。 */
+@media (prefers-reduced-motion: reduce) {
+  .rp-app *,
+  .rp-app *::before,
+  .rp-app *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+.rp-reduce-motion *,
+.rp-reduce-motion *::before,
+.rp-reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}

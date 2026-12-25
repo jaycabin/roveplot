@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>巡野 ROVEPLOT · 调研与三端设计方案</title>
+  <meta name="description" content="巡野 ROVEPLOT 设计方案导航：Ubuntu arm64 车端 AppImage、Android APK、Docker 云端，以及可操作的高保真原型、UI/动效规范与安全验收路线。">
+  <link rel="stylesheet" href="shared/tokens.css">
+  <script>document.documentElement.classList.add('js');</script>
+  <style>
+    /* 巡野方案导航页 · 只读 shared/tokens.css 的颜色与字体；本页是评审用的设计档案，不是生产前端 */
+    :root { --hub-w: 1280px; --hub-pad: 40px; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    body {
+      margin: 0;
+      background: var(--rp-ground);
+      color: var(--rp-ink);
+      font-family: var(--rp-font-sans);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(236,234,224,.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(236,234,224,.035) 1px, transparent 1px);
+      background-size: 96px 96px;
+      mask-image: radial-gradient(1100px 720px at 78% 4%, #000 0%, transparent 76%);
+    }
+    img { max-width: 100%; height: auto; display: block; }
+    a { color: inherit; }
+    .wrap { width: min(var(--hub-w), calc(100% - var(--hub-pad) * 2)); margin-inline: auto; }
+    .mono { font-family: var(--rp-font-mono); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+    .skip { position: fixed; left: 16px; top: 12px; z-index: 100; background: var(--rp-orange); color: var(--rp-on-orange); padding: 10px 14px; border-radius: 6px; font-weight: 600; text-decoration: none; transform: translateY(-190%); transition: transform .2s var(--rp-ease-out); }
+    .skip:focus { transform: translateY(0); }
+    :focus-visible { outline: 2px solid var(--rp-sky); outline-offset: 3px; border-radius: 4px; }
+
+    /* ---------- 顶栏 ---------- */
+    .hub-header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(10,16,13,.93);
+      border-bottom: 1px solid transparent;
+      transition: border-color .25s ease, background-color .25s ease;
+    }
+    .hub-header.is-scrolled { border-bottom-color: var(--rp-line); background: rgba(10,16,13,.975); }
+    .header-in { display: flex; align-items: center; gap: 32px; min-height: 68px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--rp-ink); flex: none; }
+    .brand svg { width: 26px; height: 26px; }
+    .brand-cn { font-weight: 650; font-size: 19px; letter-spacing: -.015em; }
+    .brand-en { font-size: 11px; color: var(--rp-ink-3); letter-spacing: .12em; margin-left: 2px; }
+    .hub-nav { display: flex; align-items: center; gap: 28px; margin-left: auto; }
+    .hub-nav a { color: var(--rp-ink-2); text-decoration: none; font-size: 13px; position: relative; padding: 6px 0; transition: color .2s ease; }
+    .hub-nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--rp-orange); transform: scaleX(0); transform-origin: left; transition: transform .25s var(--rp-ease-out); }
+    .hub-nav a:hover { color: var(--rp-ink); }
+    .hub-nav a:hover::after { transform: scaleX(1); }
+    .header-cta { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 40px; padding: 0 16px; border: 1px solid var(--rp-line-strong); border-radius: 8px; color: var(--rp-ink); text-decoration: none; font-size: 13px; font-weight: 600; transition: background-color .2s ease, border-color .2s ease, color .2s ease; }
+    .header-cta:hover { background: var(--rp-orange); border-color: var(--rp-orange); color: var(--rp-on-orange); }
+    .header-cta span { font-family: var(--rp-font-mono); font-size: 12px; }
+
+    /* ---------- Hero ---------- */
+    .hero { position: relative; overflow: hidden; padding: 76px 0 72px; }
+    .hero::before {
+      content: "";
+      position: absolute; right: -10%; top: -30%; width: 70vw; height: 110vh; pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(255,107,61,.075), transparent 62%);
+      transform: rotate(-8deg);
+    }
+    .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr); gap: 24px; align-items: center; min-height: 600px; }
+    .hero-copy { padding-bottom: 12px; max-width: 630px; }
+    .hero-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 26px; color: var(--rp-ink-2); font-size: 13px; }
+    .hero-kicker::before { content: ""; width: 22px; height: 1px; background: var(--rp-orange); }
+    .hero h1 { margin: 0; font-size: clamp(50px, 6.15vw, 86px); line-height: 1.04; letter-spacing: -.055em; font-weight: 640; color: var(--rp-ink); text-wrap: balance; }
+    .hero h1 .line { display: block; overflow: hidden; padding-bottom: .09em; margin-bottom: -.09em; }
+    .hero h1 .line > span { display: inline-block; transform: translateY(0); }
+    .hero h1 .dot { color: var(--rp-orange); }
+    .hero-lead { margin: 30px 0 0; max-width: 54ch; color: var(--rp-ink-2); font-size: clamp(15px, 1.2vw, 17px); line-height: 1.8; }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin: 34px 0 24px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 19px; border-radius: 10px; border: 1px solid transparent; text-decoration: none; font-size: 14px; font-weight: 620; line-height: 1; transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .12s ease; }
+    .btn svg { width: 16px; height: 16px; transition: transform .25s var(--rp-ease-out); }
+    .btn:hover svg { transform: translateX(3px); }
+    .btn:active { transform: scale(.985); }
+    .btn-primary { background: var(--rp-orange); color: var(--rp-on-orange); }
+    .btn-primary:hover { background: var(--rp-orange-strong); }
+    .btn-ghost { border-color: var(--rp-line-strong); color: var(--rp-ink); background: transparent; }
+    .btn-ghost:hover { border-color: var(--rp-ink-3); background: var(--rp-raised); }
+    .link-quiet { display: inline-flex; align-items: center; gap: 6px; padding: 10px 4px; color: var(--rp-ink-2); text-decoration: none; font-size: 13px; border-bottom: 1px solid transparent; transition: color .2s ease, border-color .2s ease; }
+    .link-quiet:hover { color: var(--rp-ink); border-color: var(--rp-ink-3); }
+    .hero-meta { margin: 0; color: var(--rp-ink-3); font-size: 12px; line-height: 1.7; }
+    .hero-meta span + span::before { content: "·"; margin: 0 9px; color: var(--rp-ink-4); }
+    .hero-visual { position: relative; min-height: 610px; }
+    .hero-console { position: absolute; top: 22px; right: -92px; width: min(650px, 112%); margin: 0; border: 1px solid var(--rp-line-strong); border-radius: 13px; overflow: hidden; background: var(--rp-surface); box-shadow: 0 34px 80px -44px rgba(0,0,0,.72); }
+    .hero-console img { width: 100%; }
+    .hero-phone { position: absolute; left: 10px; bottom: -8px; width: clamp(214px, 18vw, 264px); margin: 0; border: 7px solid #1c2722; border-radius: 38px; overflow: hidden; background: #060b09; box-shadow: 0 36px 70px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(236,234,224,.1); z-index: 2; }
+    .hero-phone img { width: 100%; border-radius: 31px; }
+    .hero-stamp { position: absolute; right: 8px; bottom: 28px; z-index: 3; display: inline-flex; align-items: center; gap: 7px; background: var(--rp-glass); border: 1px solid var(--rp-glass-line); border-radius: 999px; padding: 7px 11px; color: var(--rp-ink-2); font-size: 11px; letter-spacing: .02em; }
+    .hero-stamp::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--rp-orange); }
+
+    /* Hero 入场：一次，安静，无弹跳 */
+    @keyframes hero-rise { from { transform: translateY(108%); } to { transform: translateY(0); } }
+    @keyframes hero-fade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes hero-frame { from { opacity: 0; transform: translateY(26px) scale(.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .hero h1 .line > span { animation: hero-rise 1.05s var(--rp-ease-out) both; }
+    .hero h1 .line:nth-child(2) > span { animation-delay: .11s; }
+    .hero-kicker { animation: hero-fade .8s var(--rp-ease-out) .1s both; }
+    .hero-lead { animation: hero-fade .9s var(--rp-ease-out) .34s both; }
+    .hero-actions { animation: hero-fade .9s var(--rp-ease-out) .44s both; }
+    .hero-meta { animation: hero-fade .9s var(--rp-ease-out) .54s both; }
+    .hero-console { animation: hero-frame 1.2s var(--rp-ease-out) .16s both; }
+    .hero-phone { animation: hero-frame 1.2s var(--rp-ease-out) .32s both; }
+    .hero-stamp { animation: hero-fade .8s var(--rp-ease-out) .9s both; }
+
+    /* ---------- 数据条 ---------- */
+    .facts { border-top: 1px solid var(--rp-line); border-bottom: 1px solid var(--rp-line); background: rgba(17,24,20,.55); }
+    .facts-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .fact { padding: 24px 26px 24px 0; min-width: 0; }
+    .fact + .fact { padding-left: 26px; border-left: 1px solid var(--rp-line); }
+    .fact b { display: block; color: var(--rp-ink); font-size: clamp(25px, 2.5vw, 36px); font-weight: 560; line-height: 1; letter-spacing: -.03em; }
+    .fact b span { color: var(--rp-ink-3); font-size: .44em; font-weight: 500; margin-left: 3px; letter-spacing: 0; }
+    .fact > span { display: block; margin-top: 10px; color: var(--rp-ink-3); font-size: 12px; line-height: 1.6; max-width: 24ch; }
+
+    /* ---------- 通用 section ---------- */
+    .section { padding: 112px 0; }
+    .section-head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 40px 64px; align-items: end; margin-bottom: 54px; }
+    .section-kicker { margin: 0 0 16px; color: var(--rp-orange); font-size: 12px; font-weight: 600; letter-spacing: .08em; }
+    h2 { margin: 0; font-size: clamp(34px, 4.2vw, 56px); line-height: 1.08; letter-spacing: -.04em; font-weight: 620; text-wrap: balance; }
+    .section-lead { margin: 0; color: var(--rp-ink-2); font-size: 15px; line-height: 1.85; max-width: 52ch; }
+    .section-lead a, .body-link { color: var(--rp-sky); text-decoration: none; border-bottom: 1px solid rgba(138,185,217,.35); transition: color .2s ease, border-color .2s ease; }
+    .section-lead a:hover, .body-link:hover { color: var(--rp-ink); border-color: var(--rp-ink-3); }
+
+    /* ---------- 立场 ---------- */
+    .stance-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; border-top: 1px solid var(--rp-line-strong); }
+    .stance { padding-top: 22px; }
+    .stance h3 { margin: 0 0 14px; font-size: clamp(20px, 1.7vw, 25px); line-height: 1.28; font-weight: 600; letter-spacing: -.025em; text-wrap: balance; }
+    .stance p { margin: 0; color: var(--rp-ink-2); font-size: 14px; line-height: 1.82; max-width: 34ch; }
+    .stance-mark { display: inline-block; margin-bottom: 22px; color: var(--rp-orange); font-family: var(--rp-font-mono); font-size: 11px; letter-spacing: .06em; }
+
+    /* ---------- 三端 / 契约 ---------- */
+    .contract { border-top: 1px solid var(--rp-line); background: var(--rp-well); }
+    .stacks { display: grid; grid-template-columns: 1.04fr 1fr .96fr; gap: 0; border-top: 1px solid var(--rp-line-strong); }
+    .stack { padding: 28px 34px 30px 0; min-width: 0; }
+    .stack + .stack { padding-left: 34px; border-left: 1px solid var(--rp-line); }
+    .stack-head { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; }
+    .stack-icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 1px solid var(--rp-line-strong); border-radius: 8px; color: var(--rp-orange); flex: none; }
+    .stack-icon svg { width: 18px; height: 18px; }
+    .stack h3 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
+    .stack-tag { margin-left: auto; color: var(--rp-ink-3); font-size: 11px; border: 1px solid var(--rp-line); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+    .stack-lead { margin: 18px 0 20px; color: var(--rp-ink); font-size: 17px; line-height: 1.5; letter-spacing: -.015em; }
+    .stack ul { list-style: none; margin: 0 0 26px; padding: 0; display: grid; gap: 10px; }
+    .stack li { position: relative; padding-left: 14px; color: var(--rp-ink-2); font-size: 13px; line-height: 1.62; }
+    .stack li::before { content: ""; position: absolute; left: 0; top: .68em; width: 4px; height: 1px; background: var(--rp-ink-3); }
+    .stack-link { display: inline-flex; align-items: center; gap: 6px; color: var(--rp-ink); font-size: 13px; font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--rp-line-strong); padding-bottom: 4px; transition: color .2s ease, border-color .2s ease; }
+    .stack-link:hover { color: var(--rp-orange); border-color: var(--rp-orange); }
+    .channels { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 40px; border-top: 1px solid var(--rp-line); border-bottom: 1px solid var(--rp-line); }
+    .channel { padding: 18px 20px 18px 0; min-width: 0; }
+    .channel + .channel { padding-left: 24px; border-left: 1px solid var(--rp-line); }
+    .channel small { display: block; margin-bottom: 6px; color: var(--rp-ink-3); font-size: 11px; }
+    .channel b { font-size: 13px; font-weight: 560; color: var(--rp-ink); }
+    .channel b span { color: var(--rp-ink-3); font-weight: 400; }
+    .contract-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 22px; color: var(--rp-ink-3); font-size: 12px; }
+    .contract-foot .mono { color: var(--rp-ink-2); }
+
+    /* ---------- 原型 ---------- */
+    .console-shot { margin: 0 0 70px; }
+    .console-shot a { display: block; text-decoration: none; border: 1px solid var(--rp-line-strong); border-radius: 16px; overflow: hidden; background: var(--rp-surface); transition: border-color .25s ease, background-color .25s ease; }
+    .console-shot a:hover { border-color: rgba(236,234,224,.4); }
+    .console-shot img { width: 100%; }
+    .shot-caption { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; color: var(--rp-ink-3); font-size: 12px; line-height: 1.6; }
+    .shot-caption b { color: var(--rp-ink-2); font-weight: 500; }
+    .story { margin-bottom: 64px; }
+    .story-label { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; color: var(--rp-ink-2); font-size: 13px; }
+    .story-label::after { content: ""; flex: 1; height: 1px; background: var(--rp-line); }
+    .story-label b { color: var(--rp-ink); font-weight: 600; }
+    .story-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 300px)); justify-content: center; gap: 28px; align-items: start; }
+    .story-step { margin: 0; min-width: 0; }
+    .story-step a { display: block; text-decoration: none; border: 1px solid var(--rp-line-strong); border-radius: 20px; overflow: hidden; background: #080d0b; transition: border-color .25s ease, transform .25s var(--rp-ease-out); }
+    .story-step a:hover { border-color: rgba(236,234,224,.42); transform: translateY(-2px); }
+    .story-step img { width: 100%; }
+    .story-step figcaption { margin-top: 14px; padding: 0 2px; }
+    .story-step h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; letter-spacing: -.015em; }
+    .story-step p { margin: 0; color: var(--rp-ink-2); font-size: 13px; line-height: 1.7; }
+    .story-step p b { color: var(--rp-ink); font-weight: 560; }
+    .prototype-split { display: grid; grid-template-columns: 1fr 1fr; gap: 54px; border-top: 1px solid var(--rp-line-strong); padding-top: 34px; }
+    .prototype-col h3 { margin: 0 0 12px; font-size: 22px; font-weight: 600; letter-spacing: -.025em; }
+    .prototype-col > p { margin: 0 0 20px; color: var(--rp-ink-2); font-size: 14px; line-height: 1.8; max-width: 46ch; }
+    .check-list { list-style: none; margin: 0 0 26px; padding: 0; display: grid; gap: 11px; }
+    .check-list li { display: flex; gap: 11px; color: var(--rp-ink-2); font-size: 13px; line-height: 1.62; }
+    .check-list li::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; margin-top: .58em; background: var(--rp-mint); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .fine-print { margin-top: 18px; color: var(--rp-ink-3); font-size: 11px; line-height: 1.7; }
+    .fine-print code { font-family: var(--rp-font-mono); color: var(--rp-ink-2); }
+
+    /* ---------- 设计系统（日光纸页） ---------- */
+    .system-wrap { padding: 16px 0 112px; }
+    .paper-panel { position: relative; background: #f1ede2; color: #18221d; border-radius: 26px; padding: clamp(28px, 4.4vw, 58px); overflow: hidden; }
+    .paper-panel::after { content: ""; position: absolute; right: -140px; bottom: -180px; width: 560px; height: 560px; border: 1px solid rgba(26,36,31,.1); border-radius: 50%; box-shadow: 0 0 0 50px rgba(26,36,31,.035), 0 0 0 100px rgba(26,36,31,.025); pointer-events: none; }
+    .paper-head { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 48px; flex-wrap: wrap; padding-bottom: 36px; border-bottom: 1px solid rgba(26,36,31,.15); }
+    .paper-head > div { min-width: 0; }
+    .paper-kicker { margin: 0 0 13px; color: #b9411b; font-size: 12px; font-weight: 650; letter-spacing: .07em; }
+    .paper-panel h2 { max-width: 16em; font-size: clamp(30px, 3.6vw, 48px); color: #18221d; }
+    .paper-head p { margin: 15px 0 0; max-width: 56ch; color: #43514a; font-size: 14px; line-height: 1.8; }
+    .paper-link { flex: none; display: inline-flex; align-items: center; gap: 8px; color: #18221d; text-decoration: none; font-size: 13px; font-weight: 600; border-bottom: 1px solid rgba(26,36,31,.35); padding-bottom: 5px; transition: color .2s ease, border-color .2s ease; }
+    .paper-link:hover { color: #b9411b; border-color: #b9411b; }
+    .paper-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 46px; padding: 38px 0 34px; }
+    .spec-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+    .spec-label { margin: 0; color: #5f6c64; font-size: 11px; font-weight: 600; letter-spacing: .06em; }
+    .spec-sub { color: #6b786f; font-size: 11px; }
+    .swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 16px; }
+    .swatch { min-width: 0; }
+    .swatch-chip { display: flex; height: 47px; border-radius: 5px; overflow: hidden; border: 1px solid rgba(26,36,31,.3); }
+    .swatch-chip i { display: block; flex: 1; }
+    .swatch-chip i:first-child { border-right: 1px solid rgba(26,36,31,.18); }
+    .swatch b { display: block; margin-top: 8px; font-size: 12px; font-weight: 600; letter-spacing: -.01em; }
+    .swatch span { display: block; margin-top: 2px; font-family: var(--rp-font-mono); font-size: 10px; line-height: 1.5; color: #5f6c64; white-space: nowrap; }
+    .type-col { border-left: 1px solid rgba(26,36,31,.15); padding-left: 42px; }
+    .type-big { margin: 0; color: #18221d; font-size: clamp(36px, 4vw, 54px); font-weight: 620; line-height: 1.05; letter-spacing: -.04em; }
+    .type-big em { font-style: normal; color: #b9411b; }
+    .type-mono { margin: 14px 0 0; color: #18221d; font-family: var(--rp-font-mono); font-size: 13px; letter-spacing: -.02em; line-height: 1.8; }
+    .type-mono span { color: #6b786f; }
+    .type-body { margin: 18px 0 0; color: #43514a; font-size: 13px; line-height: 1.8; max-width: 34ch; }
+    .type-note { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .type-note span { border: 1px solid rgba(26,36,31,.18); border-radius: 999px; padding: 4px 9px; color: #5f6c64; font-size: 10px; }
+    .motion-spec { position: relative; z-index: 1; border-top: 1px solid rgba(26,36,31,.15); padding-top: 26px; }
+    .motion-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 22px; }
+    .motion-head h3 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+    .motion-head p { margin: 5px 0 0; color: #5f6c64; font-size: 12px; }
+    .paper-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 13px; border-radius: 8px; border: 1px solid rgba(26,36,31,.28); background: transparent; color: #18221d; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: background-color .2s ease, color .2s ease, border-color .2s ease; }
+    .paper-btn:hover { background: #18221d; color: #f1ede2; border-color: #18221d; }
+    .paper-btn svg { width: 13px; height: 13px; }
+    .motion-tracks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 26px; }
+    .motion-track { min-width: 0; }
+    .motion-track .track-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .motion-track b { font-size: 12px; font-weight: 600; }
+    .motion-track em { font-family: var(--rp-font-mono); font-style: normal; font-size: 11px; color: #5f6c64; }
+    .track-rail { height: 4px; background: rgba(26,36,31,.13); border-radius: 99px; overflow: hidden; }
+    .track-fill { display: block; height: 100%; width: 100%; background: #b9411b; border-radius: inherit; transform-origin: left; }
+    .motion-spec.is-playing .track-fill { animation-name: track-play; animation-timing-function: cubic-bezier(.16,1,.3,1); animation-fill-mode: both; }
+    .motion-spec.is-playing .motion-track:nth-child(1) .track-fill { animation-duration: 120ms; }
+    .motion-spec.is-playing .motion-track:nth-child(2) .track-fill { animation-duration: 200ms; }
+    .motion-spec.is-playing .motion-track:nth-child(3) .track-fill { animation-duration: 420ms; }
+    .motion-spec.is-playing .motion-track:nth-child(4) .track-fill { animation-duration: 1100ms; }
+    @keyframes track-play { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .motion-note { margin: 17px 0 0; color: #5f6c64; font-size: 11px; line-height: 1.7; }
+
+    /* ---------- 取舍与下一步 ---------- */
+    .decisions { border-top: 1px solid var(--rp-line); background: var(--rp-well); }
+    .ledger { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--rp-line-strong); }
+    .ledger-col { padding: 28px 40px 30px 0; }
+    .ledger-col + .ledger-col { padding-left: 40px; border-left: 1px solid var(--rp-line); }
+    .ledger-col h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 22px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+    .ledger-col h3::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--rp-mint); }
+    .ledger-col.not h3::before { background: var(--rp-ink-4); }
+    .ledger-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 15px; }
+    .ledger-col li { display: grid; grid-template-columns: 8.2em minmax(0, 1fr); gap: 14px; font-size: 13px; line-height: 1.7; }
+    .ledger-col li strong { color: var(--rp-ink); font-weight: 560; }
+    .ledger-col li span { color: var(--rp-ink-2); }
+    .ledger-col.not li strong { color: var(--rp-ink-2); }
+    .roadmap { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--rp-line); }
+    .roadmap-head { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 20px; }
+    .roadmap-head h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
+    .roadmap-head a { color: var(--rp-ink-2); font-size: 12px; text-decoration: none; border-bottom: 1px solid var(--rp-line-strong); padding-bottom: 3px; }
+    .roadmap-head a:hover { color: var(--rp-ink); border-color: var(--rp-ink-3); }
+    .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; }
+    .steps li { position: relative; padding: 20px 16px 0 0; min-width: 0; color: var(--rp-ink-3); font-size: 11px; line-height: 1.65; border-top: 1px solid var(--rp-line-strong); }
+    .steps li::before { content: ""; position: absolute; top: -3px; left: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--rp-ink-4); }
+    .steps li:first-child::before { background: var(--rp-orange); }
+    .steps li b { display: block; margin-bottom: 5px; color: var(--rp-ink); font-size: 13px; font-weight: 560; }
+    .steps li span { color: var(--rp-ink-3); }
+    .p0-box { margin-top: 48px; padding: 28px 30px; border: 1px solid var(--rp-line-strong); border-radius: 14px; background: rgba(17,24,20,.6); display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 28px 54px; align-items: start; }
+    .p0-box h3 { margin: 0 0 12px; font-size: 24px; font-weight: 600; letter-spacing: -.03em; line-height: 1.25; }
+    .p0-box p { margin: 0; color: var(--rp-ink-3); font-size: 12px; line-height: 1.75; max-width: 36ch; }
+    .p0-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 13px; counter-reset: p0; }
+    .p0-list li { counter-increment: p0; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; color: var(--rp-ink-2); font-size: 13px; line-height: 1.65; }
+    .p0-list li::before { content: counter(p0); font-family: var(--rp-font-mono); font-size: 11px; color: var(--rp-orange); padding-top: 2px; }
+    .p0-list a { color: var(--rp-ink); text-decoration: none; border-bottom: 1px solid var(--rp-line); }
+    .p0-list a:hover { color: var(--rp-orange); border-color: var(--rp-orange); }
+
+    /* ---------- 页脚 ---------- */
+    .hub-footer { padding: 54px 0 40px; border-top: 1px solid var(--rp-line); background: #070c0a; }
+    .footer-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px 48px; flex-wrap: wrap; }
+    .footer-brand { display: flex; align-items: center; gap: 10px; color: var(--rp-ink); font-size: 19px; font-weight: 650; letter-spacing: -.02em; }
+    .footer-brand svg { width: 25px; height: 25px; }
+    .footer-brand small { color: var(--rp-ink-3); font-size: 11px; font-weight: 500; letter-spacing: .12em; margin-left: 2px; }
+    .footer-copy { margin: 15px 0 0; max-width: 46ch; color: var(--rp-ink-3); font-size: 12px; line-height: 1.8; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 10px 22px; justify-content: flex-end; max-width: 600px; }
+    .footer-links a { color: var(--rp-ink-2); text-decoration: none; font-size: 12px; border-bottom: 1px solid transparent; padding-bottom: 2px; transition: color .2s ease, border-color .2s ease; }
+    .footer-links a:hover { color: var(--rp-ink); border-color: var(--rp-ink-3); }
+    .footer-bottom { display: flex; flex-wrap: wrap; gap: 12px 26px; justify-content: space-between; align-items: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--rp-line); color: var(--rp-ink-4); font-size: 11px; line-height: 1.6; }
+    .footer-bottom .mono { color: var(--rp-ink-3); }
+    .footer-disclaimer { max-width: 88ch; }
+
+    /* ---------- 滚动显现（仅在有 JS 时隐藏；无 JS/减少动效直接显示） ---------- */
+    .js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .75s var(--rp-ease-out), transform .75s var(--rp-ease-out); }
+    .js .reveal.in { opacity: 1; transform: translateY(0); }
+    .js .reveal[data-delay="1"] { transition-delay: .08s; }
+    .js .reveal[data-delay="2"] { transition-delay: .16s; }
+    .js .reveal[data-delay="3"] { transition-delay: .24s; }
+
+    /* ---------- 响应式 ---------- */
+    @media (max-width: 1180px) {
+      .hero-grid { grid-template-columns: minmax(0, 1.04fr) minmax(0, .9fr); }
+      .hero-console { right: -70px; width: 570px; }
+      .hero-phone { width: 218px; }
+      .hero-visual { min-height: 560px; }
+    }
+    @media (max-width: 980px) {
+      :root { --hub-pad: 28px; }
+      .hub-nav { display: none; }
+      .header-in { gap: 18px; }
+      .header-cta { margin-left: auto; }
+      .hero { padding-top: 54px; }
+      .hero-grid { grid-template-columns: 1fr; gap: 44px; min-height: 0; }
+      .hero-copy { max-width: 720px; }
+      .hero h1 { font-size: clamp(52px, 10vw, 86px); }
+      .hero-visual { min-height: 560px; max-width: 660px; width: 100%; margin-inline: auto; }
+      .hero-console { right: -80px; width: 600px; }
+      .hero-phone { left: 24px; width: 236px; }
+      .facts-grid { grid-template-columns: repeat(2, 1fr); }
+      .fact:nth-child(3) { border-left: 0; padding-left: 0; }
+      .fact:nth-child(3), .fact:nth-child(4) { border-top: 1px solid var(--rp-line); }
+      .section { padding: 86px 0; }
+      .section-head { grid-template-columns: 1fr; gap: 22px; margin-bottom: 40px; }
+      .stance-grid { grid-template-columns: 1fr; gap: 0; }
+      .stance { padding: 24px 0 26px; border-bottom: 1px solid var(--rp-line); }
+      .stance:last-child { border-bottom: 0; padding-bottom: 0; }
+      .stance-mark { margin-bottom: 12px; }
+      .stance p { max-width: 56ch; }
+      .stacks { grid-template-columns: 1fr; }
+      .stack { padding: 26px 0 30px; }
+      .stack + .stack { padding-left: 0; border-left: 0; border-top: 1px solid var(--rp-line); }
+      .channels { grid-template-columns: 1fr; }
+      .channel { padding: 14px 0; }
+      .channel + .channel { padding-left: 0; border-left: 0; border-top: 1px solid var(--rp-line); }
+      .paper-grid { grid-template-columns: 1fr; gap: 32px; }
+      .type-col { border-left: 0; padding-left: 0; border-top: 1px solid rgba(26,36,31,.15); padding-top: 28px; }
+      .motion-tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ledger { grid-template-columns: 1fr; }
+      .ledger-col { padding: 26px 0 28px; }
+      .ledger-col + .ledger-col { padding-left: 0; border-left: 0; border-top: 1px solid var(--rp-line); }
+      .steps { grid-template-columns: repeat(4, 1fr); gap: 18px 0; }
+      .steps li { border-top: 0; padding-top: 16px; padding-right: 14px; border-left: 1px solid var(--rp-line); padding-left: 13px; }
+      .steps li::before { left: -3px; top: 6px; }
+      .p0-box { grid-template-columns: 1fr; gap: 22px; }
+      .prototype-split { grid-template-columns: 1fr; gap: 36px; }
+    }
+    @media (max-width: 760px) {
+      :root { --hub-pad: 20px; }
+      .header-in { min-height: 60px; }
+      .brand-cn { font-size: 17px; }
+      .brand-en { display: none; }
+      .header-cta { min-height: 38px; padding: 0 12px; font-size: 12px; }
+      .hero { padding: 44px 0 46px; }
+      .hero-kicker { margin-bottom: 20px; font-size: 12px; }
+      .hero h1 { font-size: clamp(46px, 13.5vw, 72px); letter-spacing: -.06em; }
+      .hero-lead { margin-top: 22px; font-size: 15px; line-height: 1.75; }
+      .hero-actions { margin-top: 28px; gap: 10px; }
+      .btn { min-height: 46px; padding: 0 16px; font-size: 13px; }
+      .hero-visual { min-height: 0; display: flex; justify-content: center; padding: 18px 0 6px; }
+      .hero-console { display: none; }
+      .hero-phone { position: relative; left: auto; bottom: auto; width: min(72vw, 286px); margin: 0 auto; }
+      .hero-stamp { right: 50%; transform: translateX(50%); bottom: -4px; white-space: nowrap; bottom: 4px; }
+      .fact { padding: 18px 14px 18px 0; }
+      .fact + .fact { padding-left: 16px; }
+      .fact > span { font-size: 11px; }
+      .section { padding: 68px 0; }
+      .section-head { margin-bottom: 32px; }
+      h2 { font-size: clamp(31px, 8.4vw, 42px); }
+      .section-lead { font-size: 14px; }
+      .console-shot { margin-bottom: 44px; }
+      .console-shot a { border-radius: 11px; }
+      .shot-caption { flex-direction: column; gap: 5px; font-size: 11px; }
+      .story { margin-bottom: 46px; }
+      .story-grid { display: flex; gap: 14px; justify-content: flex-start; overflow-x: auto; padding: 2px 2px 12px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+      .story-step { flex: 0 0 min(78vw, 290px); scroll-snap-align: start; }
+      .story-step a { border-radius: 17px; }
+      .prototype-split { padding-top: 26px; }
+      .prototype-col h3 { font-size: 20px; }
+      .fine-print { font-size: 11px; }
+      .system-wrap { padding-bottom: 68px; }
+      .paper-panel { border-radius: 19px; }
+      .paper-head { padding-bottom: 26px; }
+      .paper-grid { padding: 28px 0 26px; }
+      .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .motion-head { align-items: flex-start; flex-direction: column; gap: 13px; }
+      .ledger-col li { grid-template-columns: 1fr; gap: 3px; }
+      .ledger-col li strong { font-size: 13px; }
+      .steps { grid-template-columns: repeat(2, 1fr); gap: 16px 0; }
+      .p0-box { padding: 22px 20px; margin-top: 34px; }
+      .p0-box h3 { font-size: 21px; }
+      .roadmap { margin-top: 34px; }
+      .footer-top { flex-direction: column; gap: 28px; }
+      .footer-links { justify-content: flex-start; }
+      .hub-footer { padding: 40px 0 32px; }
+      .hero-phone, .console-shot, .story-step { animation: none; }
+    }
+    @media (max-width: 380px) {
+      .header-cta { padding: 0 10px; }
+      .hero h1 { font-size: 46px; }
+      .swatches { grid-template-columns: 1fr 1fr; gap: 14px 10px; }
+      .motion-tracks { grid-template-columns: 1fr 1fr; gap: 14px; }
+      .btn-row .btn { width: 100%; }
+    }
+
+    /* 减少动效：直接显示完成态，去掉位移、描边绘制和滚动平滑 */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .hero h1 .line > span, .hero-kicker, .hero-lead, .hero-actions, .hero-meta, .hero-console, .hero-phone, .hero-stamp { animation: none; opacity: 1; transform: none; }
+      .js .reveal { opacity: 1; transform: none; transition: none; }
+      .motion-spec .track-fill { animation: none !important; }
+      .console-shot a, .story-step a, .btn, .btn svg { transition: none; }
+      .story-step a:hover { transform: none; }
+    }
+  </style>
+</head>
+<body class="rp-app">
+  <a class="skip" href="#main">跳到正文</a>
+
+  <header class="hub-header" id="top">
+    <div class="wrap header-in">
+      <a class="brand" href="#top" aria-label="巡野 ROVEPLOT · 回到顶部">
+        <svg viewBox="0 0 28 28" aria-hidden="true">
+          <path d="M14 3.3 21.4 22l-7.4-4.4L6.6 22z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+          <circle cx="14" cy="14.2" r="1.6" fill="#ff6b3d"/>
+        </svg>
+        <span class="brand-cn">巡野</span><span class="brand-en">ROVEPLOT</span>
+      </a>
+      <nav class="hub-nav" aria-label="页面导航">
+        <a href="#stance">立场</a>
+        <a href="#contract">契约</a>
+        <a href="#prototype">原型</a>
+        <a href="#system">设计系统</a>
+        <a href="#decisions">取舍</a>
+      </nav>
+      <a class="header-cta" href="mobile/index.html">打开手机原型 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="hero-kicker">远程巡检小车 · 三端设计方案</p>
+          <h1 id="hero-title">
+            <span class="line"><span>看清四周，</span></span>
+            <span class="line"><span>再走下一步<span class="dot">。</span></span></span>
+          </h1>
+          <p class="hero-lead">一台在 Ubuntu arm64 上自己绕开障碍的小车，一部能选点、能接管、能回放的 Android 手机，和一套自托管的云端。巡野把点云、路线、避障和轨迹放在同一个三维现场里——让操作员看得见，也让车自己走得稳。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="mobile/index.html">打开手机原型
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="console/index.html">打开控制台</a>
+            <a class="link-quiet" href="../docs/00-调研摘要与跨端取舍.md">先读调研摘要 ↗</a>
+          </div>
+          <p class="hero-meta"><span>设计评审稿 v0.1</span><span>2026-12-25</span><span>工作名，最终命名待定</span></p>
+        </div>
+        <div class="hero-visual" aria-label="原型截图：手机端地图页与云端控制台">
+          <figure class="hero-console">
+            <img src="../shots/hub/console-live.png" width="1440" height="900" alt="巡野云端控制台原型：左侧机队列表、中间三维点云地图、右侧检查器，界面标有“原型 · 模拟数据”。" fetchpriority="high">
+          </figure>
+          <figure class="hero-phone">
+            <img src="../shots/hub/phone-map.png" width="412" height="915" alt="巡野手机原型地图页：北仓 A 区的三维点云、四个航点、计划路线和“滑动开始循迹”。" fetchpriority="high">
+          </figure>
+          <span class="hero-stamp">原型 · 模拟数据</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="facts" aria-label="方案关键口径">
+      <div class="wrap facts-grid">
+        <div class="fact"><b>3<span>端</span></b><span>车端 AppImage / 手机 APK / 云端 Docker，一份契约</span></div>
+        <div class="fact"><b>1000<span>ms</span></b><span>控制租约 TTL，300 ms 续约，断链即停</span></div>
+        <div class="fact"><b>0<span>入站端口</span></b><span>车端只出站接云；不暴露 DDS，不开放遥控端口</span></div>
+        <div class="fact"><b>+1.4<span>m</span></b><span>演示场景里避障绕行增加的距离（模拟数据）</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="stance" aria-labelledby="stance-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="section-kicker">设计立场</p>
+            <h2 id="stance-title">先让车可靠，再让界面好懂。</h2>
+          </div>
+          <p class="section-lead">巡检小车不是把遥控玩具放大。它需要在网络抖动、定位漂移、突然出现的障碍面前做出可预期的选择，也需要让手机另一端的人看懂：车现在在哪、要做什么、为什么停下。</p>
+        </div>
+        <div class="stance-grid">
+          <article class="stance reveal">
+            <span class="stance-mark" aria-hidden="true">安全</span>
+            <h3>安全在车上，不在云上。</h3>
+            <p>车端本地闭环负责避障、急停与看门狗。云端断线、手机被杀、视频中断，都不能让车变成没人管的运动体；云端最多让车更早停下，不能让它在不满足条件时动起来。</p>
+          </article>
+          <article class="stance reveal" data-delay="1">
+            <span class="stance-mark" aria-hidden="true">路线</span>
+            <h3>路线由车端来画，手机只点意图。</h3>
+            <p>选点不等于发送一条必须照走的轨迹。车端校验地图版本、定位与可通行范围，再把预览交回来；途中怎么绕、能不能绕，也由它在现场决定，手机不替它冒险。</p>
+          </article>
+          <article class="stance reveal" data-delay="2">
+            <span class="stance-mark" aria-hidden="true">过程</span>
+            <h3>避障要能被看见，而不是只被通知。</h3>
+            <p>发现障碍后，旧路线退成虚线，新路线一笔画到下一个航点，实际轨迹从车后长出来。操作员看得懂它为什么改道，才会放心让它继续走。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section contract" id="contract" aria-labelledby="contract-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="section-kicker">三端契约</p>
+            <h2 id="contract-title">三端，一份契约。</h2>
+          </div>
+          <p class="section-lead">不是三份各自漂亮的方案。谁在什么时候拥有控制权、路线由谁决定、断线时车怎么停、轨迹属于哪版地图——跨端约定先写清楚，界面才有意义。完整契约见 <a href="../docs/04-系统架构与接口契约.md">04 系统架构与接口契约</a>。</p>
+        </div>
+
+        <div class="stacks">
+          <article class="stack reveal">
+            <div class="stack-head">
+              <span class="stack-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3.8" y="8.2" width="16.4" height="8.2" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="18.1" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="18.1" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.8 8.2V5.4h6.4v2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              </span>
+              <h3>车端 · AppImage</h3>
+              <span class="stack-tag">arm64 · headless</span>
+            </div>
+            <p class="stack-lead">在车上做出决定。</p>
+            <ul>
+              <li>Ubuntu 24.04 + ROS 2 Jazzy 为主；22.04 + Humble 仅兼容构建</li>
+              <li>Nav2 + Smac 2D + MPPI；AMCL / EKF；3D 建图按门禁接入</li>
+              <li>独立安全 MCU + 本地监督；急停、watchdog、限速、故障停</li>
+              <li>安装时解包 + A/B 符号链接 + systemd；签名、自检、回滚</li>
+            </ul>
+            <a class="stack-link" href="../docs/01-小车端-AppImage-arm64.md">读车端方案 <span aria-hidden="true">↗</span></a>
+          </article>
+
+          <article class="stack reveal" data-delay="1">
+            <div class="stack-head">
+              <span class="stack-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4.4 8.1 12 4l7.6 4.1v7.8L12 20l-7.6-4.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4.6 8.2 12 12.3l7.4-4.1M12 12.3V20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              </span>
+              <h3>云端 · Docker Compose</h3>
+              <span class="stack-tag">自托管 · 单机起步</span>
+            </div>
+            <p class="stack-lead">让两端看见彼此，并把事情记下来。</p>
+            <ul>
+              <li>LiveKit OSS SFU；Go API / 实时网关 / worker</li>
+              <li>PostgreSQL + TimescaleDB；Valkey；SeaweedFS（S3 API）</li>
+              <li>Keycloak OIDC + passkey/TOTP；step-ca 设备 mTLS</li>
+              <li>每会话建房、结束删房；短时票据；控制租约与审计</li>
+            </ul>
+            <a class="stack-link" href="../docs/03-云端后端-Docker.md">读云端方案 <span aria-hidden="true">↗</span></a>
+          </article>
+
+          <article class="stack reveal" data-delay="2">
+            <div class="stack-head">
+              <span class="stack-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="7.2" y="2.9" width="9.6" height="18.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.4 5.1h3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M5.4 9.4h1.8M5.4 12h1.8M16.8 9.4h1.8M16.8 12h1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </span>
+              <h3>手机 · APK</h3>
+              <span class="stack-tag">Android · 现场操作</span>
+            </div>
+            <p class="stack-lead">把看见的和要做的，交到手里。</p>
+            <ul>
+              <li>Kotlin + Compose；自研 OpenGL ES 3.0 点云 / 轨迹渲染</li>
+              <li>LiveKit 视频 + 控制命令；WSS 遥测 / 点云 / 轨迹 / 事件</li>
+              <li>按住接管、摇杆 / 点动、一键急停；切后台即释放</li>
+              <li>地图选点 → 车端预览 → 滑动确认；历史 3D 回放</li>
+            </ul>
+            <a class="stack-link" href="../docs/02-Android-APK.md">读 Android 方案 <span aria-hidden="true">↗</span></a>
+          </article>
+        </div>
+
+        <div class="channels reveal" aria-label="实时通道分工">
+          <div class="channel"><small>视频 + 控制命令</small><b>LiveKit <span>·</span> WebRTC <span>·</span> 速度 lossy / 安全命令 reliable</b></div>
+          <div class="channel"><small>遥测 + 点云 + 轨迹 + 租约</small><b>WSS 二进制 <span>·</span> 单帧硬上限 512 KiB</b></div>
+          <div class="channel"><small>任务 / 身份 / 地图 / 回放</small><b>HTTPS REST <span>·</span> JSON + OIDC</b></div>
+        </div>
+        <div class="contract-foot reveal">
+          <span class="mono">REST 控制面 · WSS 传感面 · WebRTC 媒体/操控面</span>
+          <span>一侧没有打勾，就不能开始运动。</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="prototype" aria-labelledby="prototype-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="section-kicker">可操作原型</p>
+            <h2 id="prototype-title">不是稿子，<br>是可以动手的原型。</h2>
+          </div>
+          <p class="section-lead">手机端负责操作，控制台负责监管与回放。两套原型都可以离线打开，共用同一份模拟场地与设计令牌。点云、视频、遥测与避障数据都是演示，不是实拍、真实点云或实测性能。</p>
+        </div>
+
+        <figure class="console-shot reveal">
+          <a href="console/index.html" aria-label="打开云端控制台原型">
+            <img src="../shots/hub/console-replay.png" width="1440" height="900" loading="lazy" alt="云端控制台原型回放模式：左侧历史任务，中间三维点云与轨迹，右侧章节、遥测与任务事件，底部时间轴。">
+          </a>
+          <figcaption class="shot-caption"><span><b>云端控制台</b> · 实时监管 / 三维回放 / 服务健康 / 事件通知</span><span>1440 × 900 · 模拟数据 · <a class="body-link" href="console/index.html">打开原型 ↗</a></span></figcaption>
+        </figure>
+
+        <div class="story" aria-labelledby="story-label">
+          <p class="story-label" id="story-label"><b>避障重规划</b> · 地图上的一次完整过程</p>
+          <div class="story-grid">
+            <figure class="story-step reveal">
+              <a href="mobile/index.html" aria-label="打开手机原型地图页">
+                <img src="../shots/hub/phone-map.png" width="412" height="915" loading="lazy" alt="手机原型地图页：4 个航点、蓝图蓝计划路线与“滑动开始循迹”。">
+              </a>
+              <figcaption>
+                <h3>先把路线点出来</h3>
+                <p>在选点模式点可通行地面，或撤销上一点。<b>车端返回预览后</b>，滑动才确认开始；路线不是手机说走就走。</p>
+              </figcaption>
+            </figure>
+            <figure class="story-step reveal" data-delay="1">
+              <a href="mobile/index.html" aria-label="打开手机原型地图页">
+                <img src="../shots/hub/phone-avoid.png" width="412" height="915" loading="lazy" alt="手机原型地图页：发现障碍并重新规划，地图上标出周转箱、绕行路线与暂停/接管/结束按钮。">
+              </a>
+              <figcaption>
+                <h3>发现障碍，重新规划</h3>
+                <p>旧路线退成虚线，绕行线从当前位置画出——<b>+1.4 m</b>，在 1.6× 演示加速里看得清每一步。急停始终在任务面板里。</p>
+              </figcaption>
+            </figure>
+            <figure class="story-step reveal" data-delay="2">
+              <a href="mobile/index.html" aria-label="打开手机原型地图页">
+                <img src="../shots/hub/phone-arrive.png" width="412" height="915" loading="lazy" alt="手机原型地图页：到达冷却泵房，显示行驶里程、用时、避让次数与绕行增加距离。">
+              </a>
+              <figcaption>
+                <h3>到达，轨迹入库</h3>
+                <p><b>16.1 m、28.1 s、避让 1 次</b>；轨迹可回放，旧路线与新路线都留在记录里。原型数据，不是实测。</p>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="prototype-split">
+          <div class="prototype-col reveal">
+            <h3>手机上能做什么</h3>
+            <p>拇指够得到的控制，和看得懂的地图。</p>
+            <ul class="check-list">
+              <li>按住 0.6 s 接管；摇杆 / 前进后退点动；松开即停；速度上限</li>
+              <li>一键急停 / 软件急停解除；切后台、锁屏或断网即释放控制</li>
+              <li>地图选点、撤销、车端预览、滑动确认；任务中暂停 / 接管 / 结束</li>
+              <li>发现障碍 → 重规划 → 绕行，事件与新旧路径同步</li>
+              <li>行程列表 → 三维回放，时间轴、事件与章节；夜 / 日主题</li>
+            </ul>
+            <div class="btn-row">
+              <a class="btn btn-primary" href="mobile/index.html">打开手机原型
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+              <a class="btn btn-ghost" href="mobile/NOTES.md">原型说明</a>
+            </div>
+            <p class="fine-print">Lucian 元素：#039 / #003 / #336 / #462 / #017 / #470 / #435 · 截图与数据均为模拟 · <code>file://</code> 可直接打开。</p>
+          </div>
+          <div class="prototype-col reveal" data-delay="1">
+            <h3>控制台上能做什么</h3>
+            <p>值班的人先知道哪台车需要自己，再决定看什么。</p>
+            <ul class="check-list">
+              <li>机队列表与选中联动；任务中 / 待命 / 离线状态</li>
+              <li>三维地图实时事件：发现障碍、重规划、绕行、轨迹增长</li>
+              <li>回放模式：历史任务、章节轨、时间轴播放 / 拖动</li>
+              <li>右侧模拟视频、链路、遥测、任务事件；服务健康抽屉</li>
+              <li>通知与可用率条；夜间 / 日光主题（地图始终深色）</li>
+            </ul>
+            <div class="btn-row">
+              <a class="btn btn-primary" href="console/index.html">打开控制台
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+              <a class="btn btn-ghost" href="console/NOTES.md">原型说明</a>
+            </div>
+            <p class="fine-print">Lucian 元素：#039 / #074 / #195 / #238 / #355 / #447 · 控制台只做监管与回放，不做手机式遥控。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="system-wrap" id="system" aria-labelledby="system-title">
+      <div class="wrap">
+        <div class="paper-panel reveal">
+          <div class="paper-head">
+            <div>
+              <p class="paper-kicker">设计系统</p>
+              <h2 id="system-title">夜间能看清，日光下也能读。</h2>
+              <p>一套矿质深色底、暖骨白点云与测绘橙。地图是一块不随主题变浅的光学舱；外围 UI 可以在夜间和日光之间切换。动效只用来解释状态变化——路线怎么改、车为什么停、什么时候该松手。</p>
+            </div>
+            <a class="paper-link" href="../docs/05-UIUX与动效规范.md">完整规范 <span aria-hidden="true">↗</span></a>
+          </div>
+
+          <div class="paper-grid">
+            <div>
+              <div class="spec-label-row"><p class="spec-label">SEMANTIC COLOR</p><span class="spec-sub">夜间 / 日光 · 对比度经检查</span></div>
+              <div class="swatches">
+                <div class="swatch">
+                  <div class="swatch-chip" aria-hidden="true"><i style="background:#ff6b3d"></i><i style="background:#b9411b"></i></div>
+                  <b>当前 / 操作</b><span>#FF6B3D / #B9411B</span>
+                </div>
+                <div class="swatch">
+                  <div class="swatch-chip" aria-hidden="true"><i style="background:#8ab9d9"></i><i style="background:#286488"></i></div>
+                  <b>计划路线</b><span>#8AB9D9 / #286488</span>
+                </div>
+                <div class="swatch">
+                  <div class="swatch-chip" aria-hidden="true"><i style="background:#e9e2d0"></i><i style="background:#4d4030"></i></div>
+                  <b>已走轨迹</b><span>#E9E2D0 / #4D4030</span>
+                </div>
+                <div class="swatch">
+                  <div class="swatch-chip" aria-hidden="true"><i style="background:#98e3be"></i><i style="background:#1c6e51"></i></div>
+                  <b>正常 / 在线</b><span>#98E3BE / #1C6E51</span>
+                </div>
+                <div class="swatch">
+                  <div class="swatch-chip" aria-hidden="true"><i style="background:#e7b45c"></i><i style="background:#85580f"></i></div>
+                  <b>注意 / 障碍</b><span>#E7B45C / #85580F</span>
+                </div>
+                <div class="swatch">
+                  <div class="swatch-chip" aria-hidden="true"><i style="background:#ff625b"></i><i style="background:#b53932"></i></div>
+                  <b>急停 / 危险</b><span>#FF625B / #B53932</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="type-col">
+              <div class="spec-label-row"><p class="spec-label">TYPE &amp; DATA</p><span class="spec-sub">Noto Sans SC · Instrument Sans · IBM Plex Mono</span></div>
+              <p class="type-big">北仓 A 区，<br><em>冷却泵房</em>。</p>
+              <p class="type-mono">0.6 m/s&nbsp;&nbsp; RTT 86 ms&nbsp;&nbsp; +1.4 m</p>
+              <p class="type-body">用普通话说清状态：发现障碍、已停车、正在重新规划；数字用等宽字体对齐，单位和含义跟在一起，不制造没有来源的精度。</p>
+              <div class="type-note" aria-label="设计约束"><span>正文 ≥ 13 px</span><span>触控 ≥ 44 px</span><span>颜色 + 文字 + 图标</span><span>地图始终深色</span></div>
+            </div>
+          </div>
+
+          <div class="motion-spec" id="motionSpec">
+            <div class="motion-head">
+              <div>
+                <h3>动效不是装饰，是状态翻译。</h3>
+                <p>四段真实时长：按压反馈、状态变化、底部抽屉、路线绘制。急停永远不等动画。</p>
+              </div>
+              <button class="paper-btn" id="motionReplay" type="button">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.45-3.52M13 3.2v2.9h-2.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                重播动效
+              </button>
+            </div>
+            <div class="motion-tracks">
+              <div class="motion-track">
+                <div class="track-top"><b>按压反馈</b><em>120 ms</em></div>
+                <div class="track-rail"><span class="track-fill"></span></div>
+              </div>
+              <div class="motion-track">
+                <div class="track-top"><b>状态变化</b><em>200 ms</em></div>
+                <div class="track-rail"><span class="track-fill"></span></div>
+              </div>
+              <div class="motion-track">
+                <div class="track-top"><b>抽屉 / 面板</b><em>420 ms</em></div>
+                <div class="track-rail"><span class="track-fill"></span></div>
+              </div>
+              <div class="motion-track">
+                <div class="track-top"><b>路线绘制</b><em>1100 ms</em></div>
+                <div class="track-rail"><span class="track-fill"></span></div>
+              </div>
+            </div>
+            <p class="motion-note">所有动效均响应 <span class="mono">prefers-reduced-motion</span>：减少动效时直接显示完成态，关键信息不藏在动画之后。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section decisions" id="decisions" aria-labelledby="decisions-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="section-kicker">取舍与下一步</p>
+            <h2 id="decisions-title">我们选了什么，<br>也写清楚没选什么。</h2>
+          </div>
+          <p class="section-lead">这份方案尽量把“为什么”和“代价”一起写出来。完整的安全边界、验收矩阵与里程碑在 <a href="../docs/06-安全-验收-路线图.md">06 安全、验收与路线</a>。</p>
+        </div>
+
+        <div class="ledger">
+          <div class="ledger-col reveal">
+            <h3>选择采用</h3>
+            <ul>
+              <li><strong>车端安全闭环</strong><span>物理急停、MCU、watchdog 与本地 Nav2 避障；云和手机只发请求。</span></li>
+              <li><strong>WSS + LiveKit 分工</strong><span>传感与审计走 WSS；视频与控制命令走 WebRTC；不让点云塞进可靠小包。</span></li>
+              <li><strong>短时租约 + 显式 arm</strong><span>REST 申请、WSS 续约、每会话建房/删房；没有有效租约与 arm 不得运动。</span></li>
+              <li><strong>2D/2.5D 先行，3D 门禁</strong><span>先交付可靠闭环；真 3D 点云需要 3D LiDAR，并由 PoC 门禁决定排期。</span></li>
+              <li><strong>原生 Android + 自研 GL</strong><span>控制页不用 WebView；v1 不做后台遥控，分销与权限边界更清晰。</span></li>
+              <li><strong>自托管 Docker Compose</strong><span>Keycloak / step-ca / SeaweedFS / Valkey 基线；数据与身份在自己手里。</span></li>
+            </ul>
+          </div>
+          <div class="ledger-col not reveal" data-delay="1">
+            <h3>暂缓 / 不选</h3>
+            <ul>
+              <li><strong>云端实时避障</strong><span>不以云端作为刹车或安全闭环；网络断了，车仍必须能停。</span></li>
+              <li><strong>断网自动续跑</strong><span>v1 默认 HOLD、不自动恢复；若要续跑需专项风险接受与验收。</span></li>
+              <li><strong>远程解除硬件急停</strong><span>物理急停只允许现场复位；App 只提示、不提供入口。</span></li>
+              <li><strong>2.5D 冒充 3D</strong><span>没有真 3D 传感器时，不承诺“真三维点云”；原型点云是模拟场地。</span></li>
+              <li><strong>默认录像 / 云端长期存视频</strong><span>轨迹回放不等于录像；录制需显式授权，且会增加隐私与存储成本。</span></li>
+              <li><strong>首发 K8s / Web 遥控 / 多租户</strong><span>先把单机 Compose、手机控制与安全闭环跑通，再扩规模与入口。</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="roadmap reveal">
+          <div class="roadmap-head">
+            <h3>建议的推进顺序</h3>
+            <a href="../docs/06-安全-验收-路线图.md">时间估算、出口标准与门禁 ↗</a>
+          </div>
+          <ol class="steps">
+            <li><b>评审</b><span>冻结 P0；确认传感器、底盘、云端与分发</span></li>
+            <li><b>M1 台架</b><span>安全 MCU / 急停 / AppImage 最小栈</span></li>
+            <li><b>M2 本地闭环</b><span>建图、导航、选点、避障、重规划</span></li>
+            <li><b>M3 云端 MVP</b><span>LiveKit、WSS、租约、存储、审计</span></li>
+            <li><b>M4 Android MVP</b><span>真机接管、地图、任务、回放</span></li>
+            <li><b>M5 3D 门禁</b><span>真 3D LiDAR 建图、标定与手机渲染</span></li>
+            <li><b>M6 场测</b><span>安全/网络/升级演练与 Go/No-Go</span></li>
+          </ol>
+        </div>
+
+        <div class="p0-box reveal">
+          <div>
+            <h3>开工前，先定这四件事。</h3>
+            <p>它们会改变硬件、工期、预算以及“能不能说真 3D”。<a class="body-link" href="../docs/00-调研摘要与跨端取舍.md">完整 P0 清单 ↗</a></p>
+          </div>
+          <ol class="p0-list">
+            <li><span><a href="../docs/00-调研摘要与跨端取舍.md">3D 传感器与“三维”承诺</a>：是否配真 3D LiDAR；首版真 3D 还是先 2.5D 闭环。</span></li>
+            <li><span><a href="../docs/00-调研摘要与跨端取舍.md">“循迹”的定义与底盘</a>：航点跟随 vs 光学循线；最大速度、制动、独立 MCU/急停。</span></li>
+            <li><span><a href="../docs/00-调研摘要与跨端取舍.md">视频是否首版必须</a>：相机与编码能力决定带宽、时延与降级体验。</span></li>
+            <li><span><a href="../docs/00-调研摘要与跨端取舍.md">云端归属与分发</a>：自用/对外、Google Play/国内商店/MDM/直装 APK、数据保留与隐私。</span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="hub-footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div>
+          <div class="footer-brand">
+            <svg viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M14 3.3 21.4 22l-7.4-4.4L6.6 22z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+              <circle cx="14" cy="14.2" r="1.6" fill="#ff6b3d"/>
+            </svg>
+            巡野 <small>ROVEPLOT</small>
+          </div>
+          <p class="footer-copy">工作名，最终命名待定。设计评审稿 v0.1，2026-12-25。<br>调研摘要 · 三端方案 · 跨端契约 · UI/动效规范 · 安全与路线图。</p>
+        </div>
+        <nav class="footer-links" aria-label="文档与原型索引">
+          <a href="../README.md">方案索引</a>
+          <a href="../docs/00-调研摘要与跨端取舍.md">调研摘要</a>
+          <a href="../docs/01-小车端-AppImage-arm64.md">车端方案</a>
+          <a href="../docs/02-Android-APK.md">Android 方案</a>
+          <a href="../docs/03-云端后端-Docker.md">云端方案</a>
+          <a href="../docs/04-系统架构与接口契约.md">系统契约</a>
+          <a href="../docs/05-UIUX与动效规范.md">UI / 动效</a>
+          <a href="../docs/06-安全-验收-路线图.md">安全与路线</a>
+          <a href="mobile/index.html">手机原型</a>
+          <a href="console/index.html">控制台</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span class="mono">ROVEPLOT · v0.1 · 2026-12-25</span>
+        <span class="footer-disclaimer">本页是设计评审与原型的一部分。场地、视频、遥测、避障与轨迹均为模拟数据；没有实车、真机或真实网络验证。生产前须按 06 的安全与工程门禁完成验证。</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      var header = document.querySelector('.hub-header');
+      var onScroll = function () {
+        if (!header) return;
+        header.classList.toggle('is-scrolled', window.scrollY > 8);
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      // 滚动显现：内容一开始可见（无 JS 时不会被隐藏）；JS 可用时才启用轻微上移淡入。
+      var reveals = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce || !('IntersectionObserver' in window)) {
+        reveals.forEach(function (el) { el.classList.add('in'); });
+      } else {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('in');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+        reveals.forEach(function (el) { io.observe(el); });
+      }
+
+      // 动效样本：点击“重播动效”时，把四段真实时长重新走一遍；减少动效时不动。
+      var spec = document.getElementById('motionSpec');
+      var replay = document.getElementById('motionReplay');
+      if (spec && replay) {
+        var playSpec = function () {
+          if (reduce) return;
+          spec.classList.remove('is-playing');
+          // force reflow so the animation restarts
+          void spec.offsetWidth;
+          spec.classList.add('is-playing');
+        };
+        replay.addEventListener('click', playSpec);
+        if (!reduce && 'IntersectionObserver' in window) {
+          var specOnce = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                spec.classList.add('is-playing');
+                specOnce.disconnect();
+              }
+            });
+          }, { threshold: 0.35 });
+          specOnce.observe(spec);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

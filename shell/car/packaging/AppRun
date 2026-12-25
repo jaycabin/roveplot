@@ -1,0 +1,10 @@
+#!/bin/sh
+# 巡野 ROVEPLOT · 车端 AppImage 入口。
+# AppRun 只把参数交给 roverd；没有参数时 roverd 打印用法。
+set -eu
+if [ -n "${APPDIR:-}" ]; then
+  HERE="$APPDIR"
+else
+  HERE="$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd)"
+fi
+exec "$HERE/usr/bin/roverd" "$@"

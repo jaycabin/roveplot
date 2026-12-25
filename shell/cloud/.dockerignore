@@ -1,0 +1,7 @@
+.git
+.github
+dist
+*.tar
+*.tar.gz
+*.log
+Dockerfile.dockerignore

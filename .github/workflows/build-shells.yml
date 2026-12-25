@@ -1,0 +1,347 @@
+name: Build shells
+
+# 三端空壳的唯一构建入口：车端 arm64 AppImage、Android debug APK、云端 Docker 镜像。
+# 本仓库不在开发机/本机编译；所有产物都由 GitHub Actions 生成。
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shells-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SHELL_VERSION: "0.1.0-shell"
+
+jobs:
+  car:
+    name: Car AppImage (arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: false
+
+      - name: Test car shell
+        working-directory: shell/car
+        run: |
+          set -euo pipefail
+          go version
+          go test ./...
+
+      - name: Build Go binaries (arm64 + host smoke)
+        working-directory: shell/car
+        run: |
+          set -euo pipefail
+          mkdir -p ../../dist/car
+          LDFLAGS="-s -w -X main.version=${SHELL_VERSION} -X main.commit=${GITHUB_SHA::7}"
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "$LDFLAGS" -o ../../dist/car/roverd-linux-arm64 .
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o ../../dist/car/roverd-linux-amd64 .
+          file ../../dist/car/roverd-linux-arm64 ../../dist/car/roverd-linux-amd64 | tee ../../dist/car/binaries-file.txt
+          sha256sum ../../dist/car/roverd-linux-arm64 ../../dist/car/roverd-linux-amd64 > ../../dist/car/SHA256SUMS-binaries.txt
+
+      - name: Install AppImage verification dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends squashfs-tools file binutils qemu-user-static
+
+      - name: Fetch AppImage runtime + appimagetool
+        run: |
+          set -euo pipefail
+          mkdir -p .appimage-tools
+          curl -fsSL -o .appimage-tools/runtime-aarch64 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-aarch64
+          curl -fsSL -o .appimage-tools/runtime-x86_64 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
+          curl -fsSL -o .appimage-tools/appimagetool-x86_64.AppImage https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x .appimage-tools/appimagetool-x86_64.AppImage
+          sha256sum .appimage-tools/runtime-aarch64 .appimage-tools/runtime-x86_64 .appimage-tools/appimagetool-x86_64.AppImage | tee .appimage-tools/SHA256SUMS.txt
+
+      - name: Build AppImages (arm64 target + host smoke)
+        run: |
+          set -euo pipefail
+          bash shell/scripts/build-appimage.sh \
+            dist/car/roverd-linux-arm64 .appimage-tools/runtime-aarch64 \
+            "dist/car/roveplot-car_${SHELL_VERSION}_arm64.AppImage" \
+            aarch64 .appimage-tools/appimagetool-x86_64.AppImage
+          bash shell/scripts/build-appimage.sh \
+            dist/car/roverd-linux-amd64 .appimage-tools/runtime-x86_64 \
+            "dist/car/roveplot-car_${SHELL_VERSION}_x86_64.AppImage" \
+            x86_64 .appimage-tools/appimagetool-x86_64.AppImage
+          file "dist/car/roveplot-car_${SHELL_VERSION}_arm64.AppImage" "dist/car/roveplot-car_${SHELL_VERSION}_x86_64.AppImage" | tee dist/car/appimage-file.txt
+          grep -q 'ARM aarch64' dist/car/appimage-file.txt
+
+      - name: Smoke test host AppImage
+        run: |
+          set -euo pipefail
+          HOST="$PWD/dist/car/roveplot-car_${SHELL_VERSION}_x86_64.AppImage"
+          mkdir -p dist/car/host-extract
+          # 优先 extract-and-run；若当前 runtime 不识别该环境变量，则显式 --appimage-extract。
+          if APPIMAGE_EXTRACT_AND_RUN=1 "$HOST" version > dist/car/host-version.txt 2> dist/car/host-version.err; then
+            echo "extract-and-run supported" > dist/car/host-run-mode.txt
+            APPIMAGE_EXTRACT_AND_RUN=1 "$HOST" check | tee dist/car/host-check.txt
+            APPIMAGE_EXTRACT_AND_RUN=1 "$HOST" serve --listen 127.0.0.1:8090 > dist/car/host-serve.log 2>&1 &
+          else
+            echo "fallback: --appimage-extract + AppRun" > dist/car/host-run-mode.txt
+            (cd dist/car/host-extract && "$HOST" --appimage-extract > /dev/null)
+            dist/car/host-extract/squashfs-root/AppRun version | tee dist/car/host-version.txt
+            dist/car/host-extract/squashfs-root/AppRun check | tee dist/car/host-check.txt
+            dist/car/host-extract/squashfs-root/AppRun serve --listen 127.0.0.1:8090 > dist/car/host-serve.log 2>&1 &
+          fi
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8090/healthz > dist/car/host-healthz.json; then ok=1; break; fi
+            sleep 1
+          done
+          test "$ok" = "1"
+          curl -fsS http://127.0.0.1:8090/api/v1/status > dist/car/host-status.json
+          curl -fsS http://127.0.0.1:8090/ > dist/car/host-index.html
+          grep -q '车端空壳' dist/car/host-index.html
+          grep -q '"service":"roveplot-car"' dist/car/host-healthz.json
+          grep -q '"mode":"HOLD"' dist/car/host-status.json
+          grep -q '"arch":"amd64"' dist/car/host-healthz.json
+          code=$(curl -sS -o dist/car/host-control-501.json -w '%{http_code}' -X POST http://127.0.0.1:8090/api/v1/control/estop)
+          test "$code" = "501"
+          kill "$pid" 2>/dev/null || true
+          wait "$pid" 2>/dev/null || true
+          trap - EXIT
+          cat dist/car/host-version.txt dist/car/host-run-mode.txt
+
+      - name: Verify arm64 binary + artifact
+        run: |
+          set -euo pipefail
+          ARM="dist/car/roveplot-car_${SHELL_VERSION}_arm64.AppImage"
+          test -x "$ARM"
+          file "$ARM" | tee dist/car/arm64-file.txt
+          grep -q 'ARM aarch64' dist/car/arm64-file.txt
+          qemu-aarch64-static dist/car/roverd-linux-arm64 version | tee dist/car/arm64-version.txt
+          grep -q 'arm64' dist/car/arm64-version.txt
+          qemu-aarch64-static dist/car/roverd-linux-arm64 check | tee dist/car/arm64-check.txt
+          grep -q 'SHELL / HOLD' dist/car/arm64-check.txt
+          sha256sum "$ARM" > dist/car/SHA256SUMS-appimage.txt
+          cat dist/car/SHA256SUMS-appimage.txt
+          ls -lh dist/car/*.AppImage
+
+      - name: Upload arm64 AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-appimage
+          path: dist/car/roveplot-car_0.1.0-shell_arm64.AppImage
+          if-no-files-found: error
+
+      - name: Upload car verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: car-verify
+          path: |
+            dist/car/*.txt
+            dist/car/host-*.json
+            dist/car/host-index.html
+            dist/car/host-serve.log
+            .appimage-tools/SHA256SUMS.txt
+          if-no-files-found: warn
+
+  android:
+    name: Android APK (debug)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Install Android 35 packages
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          sdkmanager --list_installed | sed -n '1,30p' || true
+
+      - name: Build debug APK
+        working-directory: shell/android
+        run: |
+          set -euo pipefail
+          gradle --version
+          gradle :app:assembleDebug --no-daemon --stacktrace --console=plain
+
+      - name: Verify APK
+        run: |
+          set -euo pipefail
+          APK="shell/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          mkdir -p dist/android
+          OUT="dist/android/roveplot-pilot_${SHELL_VERSION}_debug.apk"
+          cp "$APK" "$OUT"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK"
+          BT="$SDK/build-tools/35.0.0"
+          "$BT/apksigner" verify --verbose --print-certs "$OUT" | tee dist/android/apksigner-verify.txt
+          "$BT/aapt2" dump badging "$OUT" | tee dist/android/aapt2-badging.txt
+          grep -q "package: name='dev.roveplot.pilot'" dist/android/aapt2-badging.txt
+          grep -q "versionName='0.1.0-shell'" dist/android/aapt2-badging.txt
+          grep -q "targetSdkVersion:'35'" dist/android/aapt2-badging.txt
+          sha256sum "$OUT" > dist/android/SHA256SUMS-apk.txt
+          ls -lh dist/android
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: dist/android/roveplot-pilot_0.1.0-shell_debug.apk
+          if-no-files-found: error
+
+      - name: Upload Android verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-verify
+          path: |
+            dist/android/*.txt
+          if-no-files-found: warn
+
+  cloud:
+    name: Cloud Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: false
+
+      - name: Test cloud shell
+        working-directory: shell/cloud
+        run: |
+          set -euo pipefail
+          go version
+          go test ./...
+
+      - name: Build and smoke-test Docker image
+        run: |
+          set -euo pipefail
+          mkdir -p dist/cloud
+          docker build \
+            --build-arg VERSION="${SHELL_VERSION}" \
+            --build-arg COMMIT="${GITHUB_SHA::7}" \
+            -t "roveplot-cloud:${SHELL_VERSION}" shell/cloud
+          docker run -d --name roveplot-cloud-smoke --read-only -p 127.0.0.1:18080:8080 "roveplot-cloud:${SHELL_VERSION}"
+          cleanup() { docker rm -f roveplot-cloud-smoke > /dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18080/healthz > dist/cloud/healthz.json; then ok=1; break; fi
+            sleep 1
+          done
+          test "$ok" = "1"
+          curl -fsS http://127.0.0.1:18080/api/v1/shell > dist/cloud/shell.json
+          curl -fsS http://127.0.0.1:18080/ > dist/cloud/index.html
+          grep -q '云端空壳' dist/cloud/index.html
+          grep -q '"service":"roveplot-cloud"' dist/cloud/healthz.json
+          grep -q '"shell":true' dist/cloud/shell.json
+          code=$(curl -sS -o dist/cloud/business-501.json -w '%{http_code}' -X POST http://127.0.0.1:18080/api/v1/leases)
+          test "$code" = "501"
+          docker inspect "roveplot-cloud:${SHELL_VERSION}" > dist/cloud/image-inspect.json
+          docker image inspect "roveplot-cloud:${SHELL_VERSION}" --format '{{.Id}} {{.Os}}/{{.Architecture}} user={{.Config.User}} size={{.Size}}' | tee dist/cloud/image.txt
+          docker run --rm --entrypoint /app/cloudd "roveplot-cloud:${SHELL_VERSION}" version | tee dist/cloud/container-version.txt
+          cleanup
+          trap - EXIT
+          docker save "roveplot-cloud:${SHELL_VERSION}" | gzip -9 > "dist/cloud/roveplot-cloud_${SHELL_VERSION}_docker.tar.gz"
+          sha256sum "dist/cloud/roveplot-cloud_${SHELL_VERSION}_docker.tar.gz" > dist/cloud/SHA256SUMS-docker.txt
+          ls -lh dist/cloud
+
+      - name: Upload Docker image tar
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-docker
+          path: dist/cloud/roveplot-cloud_0.1.0-shell_docker.tar.gz
+          if-no-files-found: error
+
+      - name: Upload cloud verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-verify
+          path: |
+            dist/cloud/*.txt
+            dist/cloud/healthz.json
+            dist/cloud/shell.json
+            dist/cloud/index.html
+            dist/cloud/business-501.json
+            dist/cloud/image-inspect.json
+          if-no-files-found: warn
+
+  release:
+    name: Publish shell artifacts
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [car, android, cloud]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Compute checksums
+        run: |
+          set -euo pipefail
+          ls -lh dist
+          cd dist
+          sha256sum \
+            roveplot-car_0.1.0-shell_arm64.AppImage \
+            roveplot-pilot_0.1.0-shell_debug.apk \
+            roveplot-cloud_0.1.0-shell_docker.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "巡野 ROVEPLOT 三端空壳 ${{ github.ref_name }}"
+          body: |
+            三端空壳的首批 CI 产物；**仅用于验证构建链路，不是生产实现，也没有实车/真机验证。**
+
+            - `roveplot-car_0.1.0-shell_arm64.AppImage`：Ubuntu arm64 车端只读状态壳（Go 静态二进制 + AppImage type-2 runtime）。
+            - `roveplot-pilot_0.1.0-shell_debug.apk`：Android 调试签名空壳（Kotlin + Compose，无网络/无控制权限）。
+            - `roveplot-cloud_0.1.0-shell_docker.tar.gz`：`docker load` 可载入的云端空壳镜像 tar（linux/amd64，scratch + 静态 Go）。
+            - `SHA256SUMS.txt`：上述三个产物的校验和。
+
+            **验收范围**：Actions 日志与本 Release 的 SHA256 只能证明构建可重复、文件结构/签名可验证、host AppImage 与 Docker 容器可启动；没有真机、真实云端或实车安全验证。设计与边界见仓库 `shell/README.md` 与 `docs/`。
+          files: |
+            dist/roveplot-car_0.1.0-shell_arm64.AppImage
+            dist/roveplot-pilot_0.1.0-shell_debug.apk
+            dist/roveplot-cloud_0.1.0-shell_docker.tar.gz
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: true
