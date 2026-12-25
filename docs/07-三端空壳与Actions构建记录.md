@@ -35,7 +35,7 @@
 | [51790206231](https://github.com/jaycabin/roveplot/actions/runs/51790206231) | `7d9f54b` | push | failure | 三个 job 均未启动：私有仓库 Actions 免费分钟耗尽（见 §4） |
 | [51791677891](https://github.com/jaycabin/roveplot/actions/runs/51791677891) | `7d9f54b` | workflow_dispatch（仓库改为公开后） | failure（cloud success） | car：`qemu-user-static` 是虚拟包；android：`setup-android@v3` 调用了已被移除的 `sdkmanager tools` |
 | [51791959580](https://github.com/jaycabin/roveplot/actions/runs/51791959580) | `26d1d33` | push | **success** | car 1m01s、cloud 51s、android 3m26s；三端全部通过 |
-| 发布运行 | `v0.1.0-shell` | tag push | 见 §5 | `release` job 产出 Release 资产 |
+| [51793058209](https://github.com/jaycabin/roveplot/actions/runs/51793058209) | `a62fa1b`（tag `v0.1.0-shell`） | tag push | **success** | car / android / cloud 全部成功；`release` job 成功创建 Release |
 
 ### 3.1 车端（运行 51791959580）
 
@@ -58,7 +58,7 @@
   - `targetSdkVersion:'35'`
   - `application-label:'巡野空壳'`
   - launchable activity `dev.roveplot.pilot.MainActivity`
-- 清单未申请 INTERNET、位置、相机、存储或前台服务权限；Android 空壳是单 Activity 的 Compose 页面（品牌、状态、检查按钮、四个占位页签）。
+- 清单未申请 INTERNET、位置、相机、存储或前台服务权限（`aapt2 dump permissions` 仅有 AndroidX 自动生成的 `dev.roveplot.pilot.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 应用内签名权限）；Android 空壳是单 Activity 的 Compose 页面（品牌、状态、检查按钮、四个占位页签）。
 - **没有验证**：真机/模拟器安装与启动、不同 Android 版本/厂商兼容、TalkBack、UI 自动化、真实网络/账号/地图/控制（均未实现）。`compileSdk/targetSdk=35`，与 `docs/02` 的 36 目标有差距；**不能用于 Play 提交**。
 
 ### 3.3 云端（运行 51791959580）
@@ -69,8 +69,8 @@
   - `/api/v1/shell`：`shell=true`，只有 `api=up`，其余服务 `not_implemented`，能力位全部 false；
   - `/` 含“云端空壳”；`POST /api/v1/leases` 返回 501；
   - 容器内 `version` 输出 `roveplot-cloud 0.1.0-shell (linux/amd64, commit 26d1d33)`。
-- 镜像 inspect：`linux/amd64 user=65532:65532 size=2,854,380 B`（本轮运行日志）。
-- `docker save | gzip` 产物约 2.72 MiB；工作流后续新增 `docker load -i` 复验（在 §5 最终发布运行中执行）。
+- 镜像 inspect：`linux/amd64 user=65532:65532`，运行 51791959580 记录大小 2,854,380 B；最终 tag 运行记录 2,854,373 B。
+- `docker save | gzip` 产物约 2.72 MiB；tag 运行中执行 `docker load -i`，输出 `Loaded image: roveplot-cloud:0.1.0-shell`（见 `cloud-verify/docker-load.txt`），随后再次 inspect 成功。
 - 本地文件级复核：解压 tar.gz 后 `manifest.json` 指向 OCI 风格 `blobs/sha256/…`；应用层含 `app/cloudd`，为 6,627,488 B 的 ELF（`e_machine=0x3E`，x86-64）；config 中 `User=65532:65532`、`Entrypoint=["/app/cloudd"]`、`Cmd=["serve"]`、`Env=["ROVEPLOT_CLOUD_LISTEN=:8080"]`。
 - **没有验证**：真实 Docker 部署编排、数据库/LiveKit/WSS/身份等（均未实现）；仅在 Actions 中用 Docker 构建、运行、save 并（最终运行）load。
 
@@ -89,7 +89,24 @@
 
 ## 5. 最终发布与校验和
 
-<!-- RELEASE_RESULTS -->
+- Tag：[`v0.1.0-shell`](https://github.com/jaycabin/roveplot/releases/tag/v0.1.0-shell)（commit `a62fa1b`；公开仓库）
+- Tag 运行：[51793058209](https://github.com/jaycabin/roveplot/actions/runs/51793058209) — 2026-12-25 13:33:43Z 至 13:36:05Z，三端与 release job 全部成功；Release 发布于 13:36:02Z。
+- 本地下载目录（不进 Git）：`dist-shells/`；已用 `sha256sum -c SHA256SUMS.txt` 验证三个文件与 Release 校验和一致。
+
+| 产物（Release 资产） | 大小（字节） | SHA-256 |
+|---|---|---|
+| `roveplot-car_0.1.0-shell_arm64.AppImage` | 3,475,976 | `e20ecb67e433d04f73347b5bbb10a14734ca3ea243bf065e26c3cbf3bba89754` |
+| `roveplot-pilot_0.1.0-shell_debug.apk` | 8,723,691 | `686439be0a709dae663795dabbcfc671f1cd1f8dea3c0cf77ee8244b2a512498` |
+| `roveplot-cloud_0.1.0-shell_docker.tar.gz` | 2,851,041 | `374591899c901a748ecbaeb4c5d45a25ff2108d2dc09458272c0a89fb8e42c6f` |
+| `SHA256SUMS.txt` | 316 | （包含以上三行） |
+
+**最终产物的本地复核（只验证、不构建）**
+
+- 从 Release 下载后 `sha256sum -c SHA256SUMS.txt`：三项全部 `OK`。
+- 车端 AppImage：ELF 头 `e_machine=0xB7`（AArch64）、`e_type=3`；在偏移 936,456 处找到 SquashFS `hsqs` magic，后接 2,539,520 B 负载；Actions 中 qemu 运行 arm64 二进制输出 commit `a62fa1b`，host x86_64 AppImage extract-and-run 冒烟通过。
+- Android APK：本地（ASCII 临时路径）`apksigner verify` 返回 `Verifies`，v2 签名通过，签名者证书为 Android Debug；`aapt2 dump badging` 确认包名 `dev.roveplot.pilot`、versionName `0.1.0-shell`、label `巡野空壳`、targetSdk 35。`aapt2 dump permissions` 显示无 INTERNET/位置/相机/存储/前台服务权限；只有 AndroidX 自动生成的应用内 signature 权限 `dev.roveplot.pilot.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`。
+- Docker tar.gz：解压后 `manifest.json` 指向两层（`app/cloudd` 与一个空层）；`cloudd` 为 6,627,488 B、`e_machine=0x3E`（x86-64）的静态 ELF；config 为 `amd64/linux`、`User=65532:65532`、`Entrypoint=["/app/cloudd"]`、`Cmd=["serve"]`、`ROVEPLOT_CLOUD_LISTEN=:8080`。Actions 内真实 `docker load -i` 成功。
+- 仍未验证：在真实 Ubuntu arm64/Jetson 上运行 arm64 AppImage（FUSE 与 extract-and-run 均未在真机验证）；Android 真机/模拟器安装与 UI 交互；完整生产云端栈。产物是空壳，不应对外发布或装到实车。
 
 ## 6. 验收边界（不要越过）
 

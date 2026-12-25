@@ -1,5 +1,7 @@
 # 巡野 ROVEPLOT · 三端空壳（GitHub Actions 构建）
 
+> **当前状态**：三端均已在 GitHub Actions 上通过；首批产物见 [Release v0.1.0-shell](https://github.com/jaycabin/roveplot/releases/tag/v0.1.0-shell)（commit `a62fa1b`）。完整运行记录、校验和与验收边界见 [docs/07](../docs/07-三端空壳与Actions构建记录.md)。
+>
 > **边界先说清楚**：这里是三端“可构建、可启动、可检查”的空壳，用来验证构建链路与最小进程边界。它不是生产实现，也没有在真实车辆、真实手机或真实云端上验证；车端没有控制面，手机端没有联网/权限/控制功能，云端没有媒体、实时、数据或身份服务。
 >
 > 产品工作名「巡野 ROVEPLOT」，最终命名待定。设计与安全边界见 [`../docs/`](../docs/)；实现状态见 [`../README.md`](../README.md)。
@@ -22,6 +24,8 @@
 | 云端 | `roveplot-cloud_0.1.0-shell_docker.tar.gz` | Docker；linux/amd64；scratch + 静态 Go；非 root `65532` | Actions 上 `docker build`；`docker run --read-only` 启动后 curl 健康检查与业务 501，再 `docker save | gzip` |
 
 另：车端会构建一个 `roveplot-car_0.1.0-shell_x86_64.AppImage` 仅用于 runner 上的 host 冒烟测试，不进入 Release 的三端交付集合。
+
+首批 Release：<https://github.com/jaycabin/roveplot/releases/tag/v0.1.0-shell>。发布运行：[51793058209](https://github.com/jaycabin/roveplot/actions/runs/51793058209)。
 
 > GitHub Actions 使用 runner 自带的 `GITHUB_TOKEN` 发布 Release；仓库不需要也不应保存个人 token。
 
@@ -75,7 +79,7 @@ android/
 ```
 
 - 单 Activity + 单屏空壳：品牌、状态面板、检查按钮、四个占位页签；无状态持久化、无数据。
-- **不申请任何权限**（无 INTERNET、位置、相机、存储、前台服务），没有网络库/地图 SDK/渲染器；包内没有原型点云或服务地址。
+- **不申请任何危险/网络权限**（无 INTERNET、位置、相机、存储、前台服务），没有网络库/地图 SDK/渲染器；包内没有原型点云或服务地址。APK 清单只含 AndroidX 自动生成的应用内签名权限 `dev.roveplot.pilot.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`（非用户可授权权限）。
 - 版本选择（首次空壳可按 Actions 日志复核）：Gradle 8.9、AGP 8.7.3、Kotlin 2.1.0（Compose 编译器插件同版本）、Compose UI/Foundation 1.7.6、Material3 1.3.1、Activity Compose 1.9.3、JDK 17。
 - `compileSdk=35`、`targetSdk=35`、`minSdk=26`。**与 `docs/02` 约定的 target/compileSdk 36 仍有差距**：首次空壳选用已知可用的 API 35 工具链以打通 Actions；正式发布前须按 `docs/02` 升到 36 并复验，不能用此 debug APK 做商店提交。
 - debug 签名仅供安装/验收构建链路；正式发布签名、AAB/商店分发、16 KB 页大小、数据安全表单等均在 `docs/02` 中另行落地。
@@ -104,7 +108,7 @@ cloud/
    - Android：`gradle :app:assembleDebug`、`apksigner verify --print-certs`、`aapt2 dump badging` 中包名/版本/targetSdk。
    - 云端：`go test ./...`、`docker build`、只读容器启动、`/healthz` `/api/v1/shell`、业务 501、`docker image inspect`、容器内 `version`。
 3. 推 `v0.1.0-shell` 标签后，`release` job 将产物发布到 GitHub Release；下载后用 SHA256 核对。
-4. 具体运行链接、运行 ID、校验和与验收结论见 [`../docs/07-三端空壳与Actions构建记录.md`](../docs/07-三端空壳与Actions构建记录.md)（构建完成后填写）。
+4. 具体运行链接、运行 ID、校验和与验收结论见 [`../docs/07-三端空壳与Actions构建记录.md`](../docs/07-三端空壳与Actions构建记录.md)。
 
 ## 6. 明确未验证 / 未实现
 

@@ -19,9 +19,10 @@
 - 仓库：[jaycabin/roveplot](https://github.com/jaycabin/roveplot)（公开；2026-12-25 经确认公开以使用公共仓库的免费 Actions 额度）
 - 工作流：[build-shells.yml](.github/workflows/build-shells.yml) → [Actions](https://github.com/jaycabin/roveplot/actions/workflows/build-shells.yml) · [![Build shells](https://github.com/jaycabin/roveplot/actions/workflows/build-shells.yml/badge.svg)](https://github.com/jaycabin/roveplot/actions/workflows/build-shells.yml)
 - 源码与边界：[shell/README.md](shell/README.md) · 构建记录：[docs/07-三端空壳与Actions构建记录.md](docs/07-三端空壳与Actions构建记录.md)
-- 产物（发布在 [Releases](https://github.com/jaycabin/roveplot/releases)）：`roveplot-car_0.1.0-shell_arm64.AppImage`、`roveplot-pilot_0.1.0-shell_debug.apk`、`roveplot-cloud_0.1.0-shell_docker.tar.gz`
+- 产物（已发布在 [Release v0.1.0-shell](https://github.com/jaycabin/roveplot/releases/tag/v0.1.0-shell)）：`roveplot-car_0.1.0-shell_arm64.AppImage`、`roveplot-pilot_0.1.0-shell_debug.apk`、`roveplot-cloud_0.1.0-shell_docker.tar.gz`，含 `SHA256SUMS.txt`；本地下载副本在 `dist-shells/`（不进 Git）。
+- 首次构建经过与验收边界：[docs/07](docs/07-三端空壳与Actions构建记录.md)；Actions 运行：[51793058209](https://github.com/jaycabin/roveplot/actions/runs/51793058209)（tag），[51792755164](https://github.com/jaycabin/roveplot/actions/runs/51792755164)（main）。
 
-空壳范围：车端只读状态 API（无控制面）、Android 单屏 Compose 占位（无权限/无网络）、云端状态容器（501 业务面；无 LiveKit/数据库/身份）。首次 Android 空壳用 compileSdk/targetSdk 35 打通链路，与 docs/02 的 target 36 仍有差距，详见 shell README。**这些产物不是 docs/01–04 的生产实现，不能用于实车或对外发布。**
+空壳范围：车端只读状态 API（没有真实控制/安全）、Android 单屏 Compose 占位（无网络/无危险权限）、云端状态容器（501 业务面；无 LiveKit/数据库/身份）。首次 Android 空壳用 compileSdk/targetSdk 35 打通链路，与 docs/02 的 target 36 仍有差距，详见 shell README。**这些产物不是 docs/01–04 的生产实现，不能用于实车或对外发布。**
 
 ---
 
@@ -111,7 +112,7 @@
 
 **没有完成 / 不能宣称**
 
-- 没有实车、没有真实 LiDAR 建图、没有真机 Android 安装运行、没有真实公网 LiveKit/TURN、没有 AppImage/APK/Docker 生产构建。
+- 没有实车、没有真实 LiDAR 建图、没有真机 Android 安装运行、没有真实公网 LiveKit/TURN；空壳的 AppImage/APK/Docker 只在 GitHub Actions 上构建并做了文件级/容器烟雾验收，不是生产构建，也未在目标设备/系统实际安装运行。
 - 没有实机延迟、带宽、制动距离、避障成功率、SOAK/稳定性或安全认证测试；文中数字均为设计目标或估算。
 - 2D/3D SLAM 质量、AppImage 内 ROS 2 重定位、24.04 JetPack 7 可用性、Humble 兼容、Android 厂商后台限制、TURN 在 443-only 网络的表现等均需 PoC/样机验证。
 - 竞品只做了官方公开资料级扫描，没有逐屏拆解其最新版 App 或取得内部数据。
