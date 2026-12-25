@@ -54,8 +54,11 @@ jobs:
       - name: Install AppImage verification dependencies
         run: |
           set -euo pipefail
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends squashfs-tools file binutils qemu-user-static
+          sudo apt-get install -y --no-install-recommends squashfs-tools file binutils
+          # Ubuntu 新版本的 qemu-user-static 可能是虚拟包；优先装 qemu-user 用于 arm64 二进制冒烟，装不上则后续跳过执行校验。
+          sudo apt-get install -y --no-install-recommends qemu-user || echo "qemu-user unavailable; arm64 execution check will be skipped"
 
       - name: Fetch AppImage runtime + appimagetool
         run: |
@@ -126,10 +129,16 @@ jobs:
           test -x "$ARM"
           file "$ARM" | tee dist/car/arm64-file.txt
           grep -q 'ARM aarch64' dist/car/arm64-file.txt
-          qemu-aarch64-static dist/car/roverd-linux-arm64 version | tee dist/car/arm64-version.txt
-          grep -q 'arm64' dist/car/arm64-version.txt
-          qemu-aarch64-static dist/car/roverd-linux-arm64 check | tee dist/car/arm64-check.txt
-          grep -q 'SHELL / HOLD' dist/car/arm64-check.txt
+          QEMU=""
+          if command -v qemu-aarch64-static >/dev/null 2>&1; then QEMU="qemu-aarch64-static"; elif command -v qemu-aarch64 >/dev/null 2>&1; then QEMU="qemu-aarch64"; fi
+          if [ -n "$QEMU" ]; then
+            "$QEMU" dist/car/roverd-linux-arm64 version | tee dist/car/arm64-version.txt
+            grep -q 'arm64' dist/car/arm64-version.txt
+            "$QEMU" dist/car/roverd-linux-arm64 check | tee dist/car/arm64-check.txt
+            grep -q 'SHELL / HOLD' dist/car/arm64-check.txt
+          else
+            echo "qemu unavailable; skipped execution of arm64 Go binary (ELF architecture still checked with file)" | tee dist/car/arm64-exec-skipped.txt
+          fi
           sha256sum "$ARM" > dist/car/SHA256SUMS-appimage.txt
           cat dist/car/SHA256SUMS-appimage.txt
           ls -lh dist/car/*.AppImage
@@ -168,9 +177,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -179,9 +185,20 @@ jobs:
       - name: Install Android 35 packages
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null
-          sdkmanager --list_installed | sed -n '1,30p' || true
+          # 不用已过时的 setup-android action（它会执行已被移除的 "sdkmanager tools"）。
+          # 直接使用 GitHub hosted runner 预装的 Android SDK + cmdline-tools。
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          test -d "$SDK"
+          SDKMANAGER="$(find "$SDK" -type f -path '*/bin/sdkmanager' | sort | tail -1)"
+          test -n "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "sdk=$SDK"
+          echo "sdkmanager=$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          ls -d "$SDK/platforms/android-35" "$SDK/build-tools/35.0.0"
+          "$SDKMANAGER" --list_installed | sed -n '1,30p' || true
 
       - name: Build debug APK
         working-directory: shell/android
