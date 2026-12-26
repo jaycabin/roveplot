@@ -7,4 +7,9 @@ if [ -n "${APPDIR:-}" ]; then
 else
   HERE="$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd)"
 fi
+case "${1:-}" in
+  accumulate) exec /usr/bin/python3 "$HERE/usr/pilot/accumulate.py" ;;
+  probe) exec sh "$HERE/usr/pilot/probe.sh" ;;
+  pilot) shift; exec /usr/bin/python3 "$HERE/usr/pilot/pilot.py" "$@" ;;
+esac
 exec "$HERE/usr/bin/roverd" "$@"

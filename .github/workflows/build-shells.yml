@@ -4,7 +4,7 @@ name: Build shells
 # 本仓库不在开发机/本机编译；所有产物都由 GitHub Actions 生成。
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/lidar-map-waypoint-mvp-20261226"]
     tags: ["v*"]
     paths-ignore:
       - "docs/**"
@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SHELL_VERSION: "0.1.0-shell"
+  SHELL_VERSION: "0.2.0-pilot"
 
 jobs:
   car:
@@ -40,6 +40,10 @@ jobs:
         with:
           go-version: "1.27.x"
           cache: false
+
+      - name: Pilot simulation
+        working-directory: shell/car/pilot
+        run: python3 -m unittest && node smoke.cjs
 
       - name: Test car shell
         working-directory: shell/car
@@ -155,7 +159,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-appimage
-          path: dist/car/roveplot-car_0.1.0-shell_arm64.AppImage
+          path: dist/car/roveplot-car_0.2.0-pilot_arm64.AppImage
           if-no-files-found: error
 
       - name: Upload car verification logs
@@ -229,7 +233,7 @@ jobs:
           "$BT/apksigner" verify --verbose --print-certs "$OUT" | tee dist/android/apksigner-verify.txt
           "$BT/aapt2" dump badging "$OUT" | tee dist/android/aapt2-badging.txt
           grep -q "package: name='dev.roveplot.pilot'" dist/android/aapt2-badging.txt
-          grep -q "versionName='0.1.0-shell'" dist/android/aapt2-badging.txt
+          grep -q "versionName='0.2.0-pilot'" dist/android/aapt2-badging.txt
           grep -q "targetSdkVersion:'35'" dist/android/aapt2-badging.txt
           sha256sum "$OUT" > dist/android/SHA256SUMS-apk.txt
           ls -lh dist/android
@@ -238,7 +242,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-apk
-          path: dist/android/roveplot-pilot_0.1.0-shell_debug.apk
+          path: dist/android/roveplot-pilot_0.2.0-pilot_debug.apk
           if-no-files-found: error
 
       - name: Upload Android verification logs
@@ -311,7 +315,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-docker
-          path: dist/cloud/roveplot-cloud_0.1.0-shell_docker.tar.gz
+          path: dist/cloud/roveplot-cloud_0.2.0-pilot_docker.tar.gz
           if-no-files-found: error
 
       - name: Upload cloud verification logs
@@ -349,9 +353,9 @@ jobs:
           ls -lh dist
           cd dist
           sha256sum \
-            roveplot-car_0.1.0-shell_arm64.AppImage \
-            roveplot-pilot_0.1.0-shell_debug.apk \
-            roveplot-cloud_0.1.0-shell_docker.tar.gz > SHA256SUMS.txt
+            roveplot-car_0.2.0-pilot_arm64.AppImage \
+            roveplot-pilot_0.2.0-pilot_debug.apk \
+            roveplot-cloud_0.2.0-pilot_docker.tar.gz > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Create GitHub Release
@@ -361,15 +365,15 @@ jobs:
           body: |
             三端空壳的首批 CI 产物；**仅用于验证构建链路，不是生产实现，也没有实车/真机验证。**
 
-            - `roveplot-car_0.1.0-shell_arm64.AppImage`：Ubuntu arm64 车端只读状态壳（Go 静态二进制 + AppImage type-2 runtime）。
-            - `roveplot-pilot_0.1.0-shell_debug.apk`：Android 调试签名空壳（Kotlin + Compose，无网络/无控制权限）。
-            - `roveplot-cloud_0.1.0-shell_docker.tar.gz`：`docker load` 可载入的云端空壳镜像 tar（linux/amd64，scratch + 静态 Go）。
+            - `roveplot-car_0.2.0-pilot_arm64.AppImage`：Ubuntu arm64 车端联调版（Go 静态二进制 + AppImage type-2 runtime）。
+            - `roveplot-pilot_0.2.0-pilot_debug.apk`：Android 调试版（HTTPS WebView）。
+            - `roveplot-cloud_0.2.0-pilot_docker.tar.gz`：`docker load` 可载入的云端空壳镜像 tar（linux/amd64，scratch + 静态 Go）。
             - `SHA256SUMS.txt`：上述三个产物的校验和。
 
             **验收范围**：Actions 日志与本 Release 的 SHA256 只能证明构建可重复、文件结构/签名可验证、host AppImage 与 Docker 容器可启动；没有真机、真实云端或实车安全验证。设计与边界见仓库 `shell/README.md` 与 `docs/`。
           files: |
-            dist/roveplot-car_0.1.0-shell_arm64.AppImage
-            dist/roveplot-pilot_0.1.0-shell_debug.apk
-            dist/roveplot-cloud_0.1.0-shell_docker.tar.gz
+            dist/roveplot-car_0.2.0-pilot_arm64.AppImage
+            dist/roveplot-pilot_0.2.0-pilot_debug.apk
+            dist/roveplot-cloud_0.2.0-pilot_docker.tar.gz
             dist/SHA256SUMS.txt
           fail_on_unmatched_files: true

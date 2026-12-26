@@ -1,0 +1,94 @@
+<!doctype html><html lang="zh"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>巡野 · 航线</title>
+<style>
+body{background:#091410;color:#edf3e7;font:15px system-ui;margin: auto;padding:16px;max-width:770px}
+header,section{display:flex;align-items:center;gap:8px;margin:12px 0}header{justify-content:space-between}
+b{letter-spacing:2px}small,#info{color:#98e3be}
+button,input{font:inherit;color:inherit;border:1px solid #31453e;border-radius:10px;background:#192b26;min-height:46px;flex:1;min-width:0}
+input{padding:0 12px;flex:2}button:disabled{opacity:.45}#go{background:#ff7946;color:#17110c;font-weight:bold}
+#halt{color:white;background:#b63432;flex:none;padding:0 20px}
+canvas{display:block;width:100%;height:46vh;background:#101f1c;border-radius:14px;touch-action:none}
+#msg{color:#ffbd86;min-height:23px}#angle{accent-color:#98e3be}
+</style>
+<header><b>△ 巡野 <small>ROVEPLOT</small></b><button id="halt">停止任务</button></header>
+<section id="login"><input type=password id="code" placeholder="车端配对码"><button id="link">连接</button></section>
+<p id="info">等待连接</p>
+<canvas id="map"></canvas>
+<section><button id="view">俯视选点</button>旋转<input aria-label="旋转" type=range id="angle" min="-180" max="180" value="0"></section>
+<div id="msg">浅绿区域可选点 · 蓝色为车位</div>
+<section><button id="undo">撤销</button><button id="plan" disabled>预览路线</button><button id="go" disabled>确认巡线</button></section>
+<small>橙色为规划路线，蓝线为已走轨迹。停止任务不能替代物理急停。</small>
+<script>
+const $=id=>document.getElementById(id), cv=$('map'),ctx=cv.getContext('2d'),msg=$('msg')
+let lastState=0,token='',s={},goals=[],draft=null,owner=null,topView=false,project,epoch=0,cycle=0
+async function api(op,data={}){
+ const r=await fetch('/'+op,{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify({rev:s.rev,...data}),keepalive:op==='stop'})
+ const v=await r.json()
+ if(!r.ok)throw Error(v.error||'配对失败')
+ return v
+}
+function clearPlan(){epoch++;draft=null;$('go').disabled=true}
+function draw(){
+ const W=cv.width=cv.clientWidth*2,H=cv.height=cv.clientHeight*2
+ if(!s.meta)return
+ const [w,h,r,x,y]=s.meta,a=$('angle').value*Math.PI/180,c=Math.cos(a),d=Math.sin(a)
+ const k=.92*Math.min(W/(r*(Math.abs(c)*w+Math.abs(d)*h)),H/(r*(Math.abs(d)*w+Math.abs(c)*h)))
+ const tilt=topView?1:.65,X=x+w*r/2,Y=y+h*r/2
+ function point([u,v,z=0]){return [W/2+k*((u-X)*c-(v-Y)*d),H/2-k*(((u-X)*d+(v-Y)*c)*tilt+z*Math.sqrt(1-tilt*tilt))]}
+ project=(u,v)=>{let m=(2*u-W/2)/k,n=(H/2-2*v)/k;return [X+c*m+d*n,Y-d*m+c*n]}
+ ctx.save();ctx.translate(W/2,H/2);ctx.scale(k*r,-k*r*tilt);ctx.rotate(a);ctx.translate(-w/2,-h/2)
+ ctx.fillStyle='#34564c'
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(s.mask[j*w+i]=='1')ctx.fillRect(i,j,1.04,1.04)
+ ctx.restore()
+ for(let p of s.cloud||[]){ctx.fillStyle=p[2]>.7?'#ffe1ad':'#96d6c3';ctx.fillRect(...point(p),4,4)}
+ function line(ps,color){ctx.beginPath();for(let p of ps)ctx.lineTo(...point(p));ctx.strokeStyle=color;ctx.lineWidth=6;ctx.stroke()}
+ line(s.trace,'#58afff');line([s.pose.slice(0,2),...(draft?.path||s.path)],'#ff854c')
+ function dot(p,color,label){let [i,j]=point(p);ctx.fillStyle=color;ctx.beginPath();ctx.arc(i,j,17,0,7);ctx.fill();ctx.fillStyle='#081512';ctx.font='bold 22px sans-serif';ctx.textAlign='center';ctx.fillText(label,i,j+7)}
+ goals.forEach((p,i)=>dot(p,'#ffad70',i+1));dot(s.pose.slice(0,2),'#6cbfff','车')
+ $('plan').disabled=!goals.length||!s.ready||!!owner
+}
+function edit(){clearPlan();msg.textContent='已选 '+goals.length+' 个航点';draw()}
+cv.onclick=e=>{
+ if(!s.meta||owner)return
+ if(!topView){msg.textContent='请切换到俯视选点';return}
+ const [w,h,r,x,y]=s.meta,[u,v]=project(e.offsetX,e.offsetY),i=Math.floor((u-x)/r),j=Math.floor((v-y)/r)
+ if(i<0||i>=w||j<0||j>=h||s.mask[j*w+i]!='1'||goals.length>=20){msg.textContent='不可通行或超过 20 点';return}
+ goals.push([x+(i+.5)*r,y+(j+.5)*r]);edit()
+}
+$('view').onclick=()=>{topView=!topView;$('view').textContent=topView?'三维视图':'俯视选点';draw()}
+$('angle').oninput=draw
+$('undo').onclick=()=>{if(!owner){goals.pop();edit()}}
+$('plan').onclick=async()=>{
+ clearPlan();let id=epoch
+ try{let v=await api('preview',{goals});if(id!==epoch)return
+ draft=v;draw();$('go').disabled=false;msg.textContent='约 '+(v.path.length*s.meta[2]).toFixed(1)+' 米 · 15 秒内确认'}
+ catch(e){msg.textContent=e.message}
+}
+$('go').onclick=async()=>{
+ if(!draft||document.hidden)return
+ let key=draft.key;clearPlan();let id=epoch
+ try{await api('start',{key});if(id!==epoch||document.hidden)return
+ owner=key;msg.textContent='已提交巡线任务'}catch(e){msg.textContent=e.message}
+}
+function stop(){
+ owner=null;clearPlan();goals=[]
+ if(token)api('stop').then(()=>msg.textContent='车端已取消任务').catch(()=>msg.textContent='未确认停止，请检查实车')
+}
+$('halt').onclick=stop
+document.onvisibilitychange=()=>{if(document.hidden)stop()}
+window.onpagehide=stop
+setInterval(async()=>{if(owner&&Date.now()-lastState>1100){stop();return}if(owner&&!document.hidden)try{await api('beat',{key:owner})}catch(e){owner=null;msg.textContent='续约结束，请查看任务状态'}},200)
+async function poll(){
+ try{
+ const current=owner;const v=await api('state',{key:current,cloud:cycle++%4===0})
+ if(v.rev!==s.rev){clearPlan();goals=[];s={}}
+ Object.assign(s,v);lastState=Date.now()
+ if(current&&current===owner&&!v.mine){owner=null;goals=[]}
+ $('info').textContent=(s.sim?'仿真':'ROS 接入')+' · '+s.state+' · '+(s.ready?'可规划':'联锁中')+' · '+(s.cloud||[]).length+' 点'
+ $('login').style.display='none';draw()
+ }catch(e){$('info').textContent='连接异常 · '+e.message;owner=null;clearPlan();$('plan').disabled=true;$('login').style.display='flex';return}
+ setTimeout(poll,320)
+}
+$('link').onclick=()=>{token=$('code').value.trim();cycle=0;poll()}
+</script></html>

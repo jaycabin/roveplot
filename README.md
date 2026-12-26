@@ -1,3 +1,5 @@
+> **室内巡线开发版** 请先读 [启动与验收](shell/car/pilot/README.md)。新增 pilot 和 probe 命令，Android 使用 HTTPS 导航台。下文为原版设计与历史记录。
+
 # 巡野 ROVEPLOT · 调研与三端设计方案
 
 > **工作名**（最终命名待定）· 方案版本 v0.1 · 2026-12-25

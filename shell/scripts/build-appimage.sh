@@ -42,6 +42,8 @@ mkdir -p \
 
 install -m 0755 "$APP_BIN" "$APPDIR/usr/bin/roverd"
 install -m 0755 "$PACKAGING/AppRun" "$APPDIR/AppRun"
+mkdir -p "$APPDIR/usr/pilot"
+install -m 0644 "$CAR_DIR"/pilot/*.{py,html,sh} "$APPDIR/usr/pilot/"
 install -m 0644 "$PACKAGING/roveplot-car.desktop" "$APPDIR/roveplot-car.desktop"
 install -m 0644 "$PACKAGING/roveplot-car.desktop" "$APPDIR/usr/share/applications/roveplot-car.desktop"
 install -m 0644 "$PACKAGING/roveplot.svg" "$APPDIR/roveplot.svg"
