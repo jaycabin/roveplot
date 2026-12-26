@@ -1,0 +1,67 @@
+name: Offline 3D demo
+on:
+  push:
+    branches: ["demo/offline-3d-20261226"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    name: Android APK (debug)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Install Android 35 packages
+        run: |
+          set -euo pipefail
+          # 不用已过时的 setup-android action（它会执行已被移除的 "sdkmanager tools"）。
+          # 直接使用 GitHub hosted runner 预装的 Android SDK + cmdline-tools。
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          test -d "$SDK"
+          SDKMANAGER="$(find "$SDK" -type f -path '*/bin/sdkmanager' | sort | tail -1)"
+          test -n "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "sdk=$SDK"
+          echo "sdkmanager=$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          ls -d "$SDK/platforms/android-35" "$SDK/build-tools/35.0.0"
+          "$SDKMANAGER" --list_installed | sed -n '1,30p' || true
+
+      - name: Assemble demo
+        run: bash shell/android/app/demo.sh
+      - name: Verify offline content and signature
+        run: |
+          set -eu
+          cp shell/android/app/build/outputs/apk/debug/app-debug.apk Roveplot-0.2.1-demo.apk
+          apk=Roveplot-0.2.1-demo.apk
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/apksigner" verify "$apk"
+          "$bt/aapt2" dump badging "$apk" > manifest.txt
+          grep "name='dev.roveplot.pilot.demo'" manifest.txt
+          grep "launchable-activity: name='dev.roveplot.pilot.DemoActivity'" manifest.txt
+          if grep -q android.permission.INTERNET manifest.txt; then exit 1; fi
+          for file in mobile/index.html mobile/js/app.js mobile/js/map.js mobile/css/app.css shared/site.js shared/three.iife.js shared/tokens.css; do
+            unzip -p "$apk" "assets/$file" > asset.tmp
+            test -s asset.tmp
+          done
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Roveplot-0.2.1-demo
+          path: Roveplot-0.2.1-demo.apk

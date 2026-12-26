@@ -4,6 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val offline = providers.gradleProperty("offlineDemo").orNull == "true"
+
 android {
     namespace = "dev.roveplot.pilot"
     compileSdk = 35
@@ -14,6 +16,19 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "0.2.0-pilot"
+    }
+
+    if (offline) {
+        defaultConfig {
+            applicationId = "dev.roveplot.pilot.demo"
+            versionName = "0.2.1-demo"
+            versionCode = 3
+        }
+        sourceSets.getByName("main") {
+            manifest.srcFile("src/demo/AndroidManifest.xml")
+            java.srcDir("src/demo/java")
+            assets.srcDir("build/demoAssets")
+        }
     }
 
     buildTypes {
